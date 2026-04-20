@@ -1,0 +1,9 @@
+dependsOn:
+  - V01_categories
+
+seed:
+  category:
+    - key: code
+      action: delete
+      match:
+        code: obsolete
