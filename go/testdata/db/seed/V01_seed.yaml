@@ -1,0 +1,6 @@
+seed:
+  category:
+    - key: code
+      data:
+        code: electronics
+        name: Electronics

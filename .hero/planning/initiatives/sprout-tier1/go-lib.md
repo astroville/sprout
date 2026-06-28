@@ -2,7 +2,7 @@
 title: "Native Go seeding engine"
 slug: go-lib
 type: feature
-status: planning
+status: done
 size: large
 parent: sprout-tier1
 depends-on: [java-conformance-wiring]
@@ -930,6 +930,41 @@ Go module under `/go`:
 - THE SYSTEM SHALL package as a Go module under `/go` (module path
   `github.com/<org>/sprout/go`) with the SQLite driver as a test-only dependency.
 
+## Changes (delivered)
+
+The `/go` module (`github.com/bdwheeler/sprout/go`) was created with:
+
+- `go/go.mod` / `go/go.sum` — module declaration; runtime deps `gopkg.in/yaml.v3`
+  and `github.com/shopspring/decimal`; `modernc.org/sqlite` is test-only (imported
+  only by the conformance harness and the engine's `_test.go` files).
+- `go/sprout.go` — public surface: `Apply`, `ApplyTx`, `Plan`, `Status`, the
+  functional `Option`s, `Results`/`FileResult`/`EntryResult`, `Outcome`,
+  `StatusReport`; per-file txn (`applyFileDB`) and savepoint (`applyFileTx`)
+  execution with a commit-vs-always-rollback terminal step shared by dry-run.
+- `go/loader.go` — manifest + dir/`fs.FS` discovery, content-map entry point,
+  name derivation, MD5-over-LF-normalized checksum, order-preserving YAML parse
+  via `yaml.Node`, depth-first topo-sort.
+- `go/executor.go` — the three action state machines, the five outcomes, FK
+  resolution, case-folding, partial-update, change detection, history/checksum SQL.
+- `go/equality.go` — the §6 `valueEqual` + `toDecimal` comparator over
+  `database/sql`'s varied scan types (`shopspring/decimal`).
+- `go/recordkey.go` — ordered canonical-JSON `record_key` (declaration order,
+  HTML-escaping disabled, built by hand — never `json.Marshal(map)`).
+- `go/dialect.go` — `Dialect` interface (four operations; `paramStyle` omitted as
+  Java did) + `SQLiteDialect`.
+- `go/ordered.go` — `orderedMap` (insertion-ordered key/value structure used
+  everywhere document/declaration order matters).
+- `go/errors.go` — sentinel + typed errors (`ErrUnknownAction`, `ErrBadKeyType`,
+  `ErrDependencyCycle`, `ErrMissingDependency`, `MissingKeyFieldError`,
+  `FKNotFoundError`, `NonScalarCriterionError`).
+- `go/conformance/conformance_test.go` — the `RUNNER.md` harness over
+  `../../conformance/cases/` (18 subtests; four-surface diff + second-apply
+  idempotency; reuses the engine's decimal comparator).
+- `go/equality_test.go`, `go/recordkey_test.go`, `go/sprout_test.go`,
+  `go/errors_test.go`, `go/embed_example_test.go` (+ `go/testdata/db/seed/*`) —
+  comparator/driver-probe/order-determinism/tx-semantics/dry-run/Status/checksum/
+  no-panic unit tests and the `go:embed` doc example.
+
 ## Boundaries
 
 - **Not** changing `format.md`, the conformance corpus / `RUNNER.md`, or the
@@ -1058,8 +1093,12 @@ Java's caller-owns-the-connection contract, seeds discovered from a dir or
 pure-Go `modernc.org/sqlite`. The standout work is the §6 decimal value-equality
 comparator over `database/sql`'s varied scan types.
 
-**Status:** planning — design complete; no Go code yet. Blocked on
-`java-conformance-wiring` (the Phase-0 exit gate / green oracle).
+**Status:** done — the `/go` module is delivered and certifies **18/18 against
+the shared `/conformance` corpus** on pure-Go `modernc.org/sqlite`, with the
+mandated unit tests (comparator, record-key, tx-semantics incl. the multi-file
+savepoint path, dry-run/Plan, Status, LF-checksum, no-panic boundary) all green.
+`CGO_ENABLED=0 go test ./...` is fully green; `go vet`/`gofmt` clean. Module path
+`github.com/bdwheeler/sprout/go`.
 
 **Pick up at:** `/deliver go-lib` — scaffold the `/go` module
 (`github.com/<org>/sprout/go`), then build in this order: (1) `equality.go` —
