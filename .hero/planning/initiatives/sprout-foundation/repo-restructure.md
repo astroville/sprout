@@ -2,7 +2,7 @@
 title: "Repo restructure into /spec /conformance /java /go /rust"
 slug: repo-restructure
 type: feature
-status: planning
+status: done
 size: medium
 parent: sprout-foundation
 tags: [restructure, monorepo, keystone, plumbing]
@@ -246,7 +246,7 @@ Pure-plumbing move: relocate the whole Gradle project into `/java`, stand up the
 `/spec /conformance /go /rust` sibling dirs, and wire the LF `.gitattributes`
 rule the conformance checksums depend on. No Java behavior change.
 
-**Status:** planning — design complete; no files moved yet.
+**Status:** done — Gradle project relocated to `/java` (history preserved), sibling dirs + READMEs created, LF `.gitattributes` wired, build green from `/java`.
 
 **Pick up at:** run the six `git mv` operations in Change 2 (move `src`,
 `build.gradle.kts`, `settings.gradle.kts`, `gradlew`, `gradlew.bat`, `gradle`

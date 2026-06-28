@@ -2,7 +2,7 @@
 title: "Normative spec — /spec/format.md"
 slug: spec-format-doc
 type: feature
-status: planning
+status: done
 size: large
 parent: sprout-foundation
 depends-on: [java-behavior-audit]

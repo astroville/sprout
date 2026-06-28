@@ -6,28 +6,7 @@
 
 # Hero Ready Queue
 
-_Generated: 2026-06-28T07:17:48Z · 7 ready specs_
-
-## repo-restructure — "Repo restructure into /spec /conformance /java /go /rust"
-_feature · planning · horizon: now_
-
-Pure-plumbing move: relocate the whole Gradle project into `/java`, stand up the
-`/spec /conformance /go /rust` sibling dirs, and wire the LF `.gitattributes`
-rule the conformance checksums depend on. No Java behavior change.
-
-**Status:** planning — design complete; no files moved yet.
-
-**Pick up at:** run the six `git mv` operations in Change 2 (move `src`,
-`build.gradle.kts`, `settings.gradle.kts`, `gradlew`, `gradlew.bat`, `gradle`
-into `java/`), then `cd java && ./gradlew test` to confirm green before adding
-the root README, `.gitattributes` LF block, and `.gitignore` Rust rule.
-
-→ `/deliver repo-restructure`
-
-**Files:** `.hero/planning/initiatives/sprout-foundation/repo-restructure.md`, `build.gradle.kts`, `settings.gradle.kts`, `.gitattributes`, `.gitignore`
-**Skip:** editing any `dev.sprout` source; converting `/java` to a Gradle multi-project build; putting spec/schema/fixture content in `/spec` or `/conformance` (those are downstream children).
-
----
+_Generated: 2026-06-28T07:23:48Z · 7 ready specs_
 
 ## sprout-polyglot — "Sprout Polyglot — Multi-Language, Multi-Database Seeding"
 _initiative · planning · horizon: now_
@@ -141,3 +120,24 @@ before `spec-format-doc` is written.
 _knowledge · active · horizon: now_
 
 _(no `## Kickoff` section — run `/design` or hand-edit /Users/bwheeler/projects/personal/repository/sprout/.hero/knowledge/java-behavior-catalog.md)_
+
+---
+
+## repo-restructure — "Repo restructure into /spec /conformance /java /go /rust"
+_feature · done · horizon: now_
+
+Pure-plumbing move: relocate the whole Gradle project into `/java`, stand up the
+`/spec /conformance /go /rust` sibling dirs, and wire the LF `.gitattributes`
+rule the conformance checksums depend on. No Java behavior change.
+
+**Status:** done — Gradle project relocated to `/java` (history preserved), sibling dirs + READMEs created, LF `.gitattributes` wired, build green from `/java`.
+
+**Pick up at:** run the six `git mv` operations in Change 2 (move `src`,
+`build.gradle.kts`, `settings.gradle.kts`, `gradlew`, `gradlew.bat`, `gradle`
+into `java/`), then `cd java && ./gradlew test` to confirm green before adding
+the root README, `.gitattributes` LF block, and `.gitignore` Rust rule.
+
+→ `/deliver repo-restructure`
+
+**Files:** `.hero/planning/initiatives/sprout-foundation/repo-restructure.md`, `build.gradle.kts`, `settings.gradle.kts`, `.gitattributes`, `.gitignore`
+**Skip:** editing any `dev.sprout` source; converting `/java` to a Gradle multi-project build; putting spec/schema/fixture content in `/spec` or `/conformance` (those are downstream children).
