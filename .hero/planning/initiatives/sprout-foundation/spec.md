@@ -2,7 +2,7 @@
 title: "Sprout Foundation — the format-as-product keystone"
 slug: sprout-foundation
 type: initiative
-status: planning
+status: done
 size: x-large
 parent: sprout-polyglot
 tags: [foundation, keystone, audit, spec, conformance, dialect]

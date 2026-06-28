@@ -6,7 +6,7 @@
 
 # Hero Ready Queue
 
-_Generated: 2026-06-28T07:48:07Z · 7 ready specs_
+_Generated: 2026-06-28T07:48:32Z · 7 ready specs_
 
 ## sprout-polyglot — "Sprout Polyglot — Multi-Language, Multi-Database Seeding"
 _initiative · planning · horizon: now_
@@ -95,8 +95,15 @@ across all three. Fans out off the Foundation exit gate.
 
 ---
 
+## java-behavior-catalog — Java Sprout Engine — Normative Behavior Catalog
+_knowledge · active · horizon: now_
+
+_(no `## Kickoff` section — run `/design` or hand-edit /Users/bwheeler/projects/personal/repository/sprout/.hero/knowledge/java-behavior-catalog.md)_
+
+---
+
 ## sprout-foundation — "Sprout Foundation — the format-as-product keystone"
-_initiative · planning · horizon: now_
+_initiative · done · horizon: now_
 
 The keystone tier — turns Sprout's Java behavior into a product: monorepo,
 behavior audit, normative spec, JSON-Schema, conformance corpus, dialect seam,
@@ -113,13 +120,6 @@ before `spec-format-doc` is written.
 
 **Files:** `src/main/java/dev/sprout/SeedExecutor.java:230,289-313,335-338`, `src/main/java/dev/sprout/SeedLoader.java:140-203`, `build.gradle.kts`
 **Skip:** authoring `spec-format-doc` before the audit lands (codifies guesses).
-
----
-
-## java-behavior-catalog — Java Sprout Engine — Normative Behavior Catalog
-_knowledge · active · horizon: now_
-
-_(no `## Kickoff` section — run `/design` or hand-edit /Users/bwheeler/projects/personal/repository/sprout/.hero/knowledge/java-behavior-catalog.md)_
 
 ---
 
