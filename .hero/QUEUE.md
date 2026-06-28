@@ -6,31 +6,17 @@
 
 # Hero Ready Queue
 
-_Generated: 2026-06-28T19:21:17Z · 7 ready specs_
+_Generated: 2026-06-28T19:21:54Z · 7 ready specs_
 
-## sprout-tier3 — "Sprout Tier 3 — cheap JVM wrappers over the Java engine"
-_initiative · planning · horizon: now_
+## java-behavior-catalog — Java Sprout Engine — Normative Behavior Catalog
+_knowledge · active · horizon: now_
 
-The cheap-win tier — idiomatic Groovy and Kotlin facades over the existing
-certified Java engine. Not fresh ports: they reuse `dev.sprout` and inherit its
-conformance run, so the spec shape is small.
-
-**Status:** planning — 2 child stubs scaffolded (both new); blocked on the
-Foundation gate (`java-conformance-wiring`), no specs authored yet.
-
-**Pick up at:** once `java-conformance-wiring` is green, run
-`/design groovy-wrapper-spec` and `/design kotlin-wrapper-spec` in parallel.
-Keep each a thin facade — no re-implemented engine.
-
-→ `.hero/planning/initiatives/sprout-tier3/spec.md`
-
-**Files:** `src/main/java/dev/sprout/SeedExecutor.java:230,335-338`, `build.gradle.kts`
-**Skip:** rebuilding the engine in Groovy/Kotlin (these are wrappers); waiting on Tier 1 native ports (the wrappers ride the Java engine, not Go/Rust).
+_(no `## Kickoff` section — run `/design` or hand-edit /Users/bwheeler/projects/personal/repository/sprout/.hero/knowledge/java-behavior-catalog.md)_
 
 ---
 
 ## sprout-polyglot — "Sprout Polyglot — Multi-Language, Multi-Database Seeding"
-_initiative · planning · horizon: now_
+_initiative · done · horizon: now_
 
 A four-initiative program that turns the single Java Sprout seeder into a
 multi-language, multi-DB seeding standard: a Foundation keystone (spec +
@@ -54,10 +40,24 @@ begin once the Foundation design artifacts land; Tier 1 and Tier 3 wait for the
 
 ---
 
-## java-behavior-catalog — Java Sprout Engine — Normative Behavior Catalog
-_knowledge · active · horizon: now_
+## sprout-tier3 — "Sprout Tier 3 — cheap JVM wrappers over the Java engine"
+_initiative · done · horizon: now_
 
-_(no `## Kickoff` section — run `/design` or hand-edit /Users/bwheeler/projects/personal/repository/sprout/.hero/knowledge/java-behavior-catalog.md)_
+The cheap-win tier — idiomatic Groovy and Kotlin facades over the existing
+certified Java engine. Not fresh ports: they reuse `dev.sprout` and inherit its
+conformance run, so the spec shape is small.
+
+**Status:** planning — 2 child stubs scaffolded (both new); blocked on the
+Foundation gate (`java-conformance-wiring`), no specs authored yet.
+
+**Pick up at:** once `java-conformance-wiring` is green, run
+`/design groovy-wrapper-spec` and `/design kotlin-wrapper-spec` in parallel.
+Keep each a thin facade — no re-implemented engine.
+
+→ `.hero/planning/initiatives/sprout-tier3/spec.md`
+
+**Files:** `src/main/java/dev/sprout/SeedExecutor.java:230,335-338`, `build.gradle.kts`
+**Skip:** rebuilding the engine in Groovy/Kotlin (these are wrappers); waiting on Tier 1 native ports (the wrappers ride the Java engine, not Go/Rust).
 
 ---
 

@@ -2,7 +2,7 @@
 title: "Sprout Polyglot — Multi-Language, Multi-Database Seeding"
 slug: sprout-polyglot
 type: initiative
-status: planning
+status: done
 size: giant
 tags: [polyglot, migration, conformance, dialect, seeding, program]
 child:

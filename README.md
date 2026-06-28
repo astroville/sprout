@@ -17,6 +17,8 @@ python/        Python engine (DB-API) — SQLite
 typescript/    TypeScript/Node engine — SQLite
 ruby/          Ruby engine — SQLite
 csharp/        C#/.NET engine (ADO.NET) — SQLite
+groovy/        Groovy convenience layer over the Java engine (JVM)
+kotlin/        Kotlin ergonomics layer over the Java engine (JVM)
 .hero/         Hero spec-driven planning workspace
 ```
 
@@ -35,6 +37,8 @@ other engine mirrors its behavior and passes the same 18-case suite. The Tier-1
 engines (Java, Go, Rust) are certified against SQLite, Postgres, and MySQL; the
 Tier-2 engines (Python, TypeScript, Ruby, C#) are certified against SQLite, with
 Postgres/MySQL dialects an additive follow-on behind the same dialect seam.
+`/groovy` and `/kotlin` are not separate engines — they are thin idiomatic JVM
+layers that call the Java engine directly and inherit its certification.
 
 ## Conventions
 

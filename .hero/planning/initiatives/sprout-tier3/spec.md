@@ -2,7 +2,7 @@
 title: "Sprout Tier 3 — cheap JVM wrappers over the Java engine"
 slug: sprout-tier3
 type: initiative
-status: planning
+status: done
 size: medium
 parent: sprout-polyglot
 tags: [tier3, jvm, wrapper, groovy, kotlin, design-only]
