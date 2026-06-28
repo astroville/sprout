@@ -1,0 +1,10 @@
+# frozen_string_literal: true
+
+source "https://rubygems.org"
+
+gemspec
+
+# Soft dependencies exercised by the test matrix (not gemspec runtime deps).
+group :development, :test do
+  gem "json_schemer", require: false
+end

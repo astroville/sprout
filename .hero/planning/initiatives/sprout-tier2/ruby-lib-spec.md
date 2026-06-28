@@ -2,7 +2,7 @@
 title: "Ruby port — design-only spec"
 slug: ruby-lib-spec
 type: feature
-status: planning
+status: done
 size: large
 parent: sprout-tier2
 depends-on: [spec-format-doc, seed-json-schema, conformance-suite]
@@ -691,15 +691,19 @@ Design-only spec for the **Ruby port** of Sprout — a RubyGem
 Java/Go/Rust engines, idempotently, with change-tracking and checksum-skip.
 Positioned as the portable, idempotent alternative to Rails `seeds.rb`.
 
-**Status:** planning — design complete; **delivery deferred (Tier 2)**. No Ruby
-code is written by this spec.
+**Status:** done — **delivered**. The gem is implemented under `/ruby` and passes
+all 18 `/conformance` cases (both applies) against in-memory SQLite plus the unit
+suite (45 examples, 0 failures). The §6 `BigDecimal` comparator, `File.binread`+LF
+checksum, `JSON.generate` `record_key`, dialect seam, and `Sprout::DB::Adapter`
+port + `SQLite3Adapter` are all in place; the optional ActiveRecord adapter is left
+as the documented future work it was scoped to be.
 
-**Pick up at:** when Tier 2 delivery opens, `/deliver ruby-lib-spec` — build the
-gem from this spec's API design (driver-agnostic core + optional AR adapter),
-the §6 `BigDecimal` comparator, the `File.binread`+LF checksum, the
-`JSON.generate` `record_key`, and the RSpec conformance runner. Start with the
-`Sprout::DB::Adapter` port + `SQLite3Adapter` so the conformance corpus runs
-first.
+**Pick up at:** the next Ruby work item is the **optional ActiveRecord adapter**
+(`Sprout::DB::ActiveRecordAdapter` over `connection.exec_query`/`exec_insert`/
+`exec_delete`, savepoint-based per-file rollback when an outer AR transaction is
+open) and the **pg/mysql2 raw-driver adapters** (the dialect sketches in
+`lib/sprout/dialect.rb` are already present; wire the drivers + their decimal/NULL
+type handling). Neither was required for this delivery's SQLite conformance gate.
 
 → `.hero/planning/initiatives/sprout-tier2/ruby-lib-spec.md`
 

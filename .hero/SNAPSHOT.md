@@ -1,6 +1,6 @@
 # Project Snapshot — sprout
 
-_Last refreshed: 2026-06-28T18:05:52Z · projected from 23 source nodes_
+_Last refreshed: 2026-06-28T18:31:40Z · projected from 23 source nodes_
 
 ## Surfaces
 
@@ -29,8 +29,8 @@ _Nothing recent._
 1. **(unassigned)** — `csharp-lib-spec` (—, planning)
 2. **(unassigned)** — `groovy-wrapper-spec` (—, planning)
 3. **(unassigned)** — `kotlin-wrapper-spec` (—, planning)
-4. **(unassigned)** — `python-lib-spec` (—, planning)
-5. **(unassigned)** — `ruby-lib-spec` (—, planning)
+4. **(unassigned)** — `sprout-polyglot` (—, planning)
+5. **(unassigned)** — `sprout-tier2` (—, planning)
 
 ## Open risks & blockers
 
