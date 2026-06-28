@@ -37,6 +37,9 @@ dependencies {
     testImplementation("org.testcontainers:junit-jupiter:1.21.0")
     testImplementation("org.postgresql:postgresql:42.7.5")
     testImplementation("com.h2database:h2:2.3.232")
+
+    // Conformance harness target: in-memory SQLite (test-scope only, not a runtime dep).
+    testImplementation("org.xerial:sqlite-jdbc:3.45.3.0")
 }
 
 tasks.withType<Test> {

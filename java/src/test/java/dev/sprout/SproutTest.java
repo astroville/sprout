@@ -14,7 +14,11 @@ class SproutTest {
 
     @BeforeEach
     void setup() throws Exception {
-        conn = DriverManager.getConnection("jdbc:h2:mem:" + System.nanoTime() + ";DB_CLOSE_DELAY=-1");
+        // CASE_INSENSITIVE_IDENTIFIERS=TRUE so H2 matches the engine's always-quoted
+        // lowercase identifiers (e.g. "code") against its default UPPERCASE-stored columns.
+        conn = DriverManager.getConnection(
+                "jdbc:h2:mem:" + System.nanoTime()
+                        + ";DB_CLOSE_DELAY=-1;CASE_INSENSITIVE_IDENTIFIERS=TRUE");
         try (var stmt = conn.createStatement()) {
             stmt.execute("""
                     CREATE TABLE category (
@@ -308,5 +312,39 @@ class SproutTest {
         var lf = "seed:\n  category:\n    - key: code\n".getBytes();
         var crlf = "seed:\r\n  category:\r\n    - key: code\r\n".getBytes();
         assertThat(SeedLoader.checksum(crlf)).isEqualTo(SeedLoader.checksum(lf));
+    }
+
+    @Test
+    void reservedWordTableAndColumnAreAlwaysQuoted() throws Exception {
+        // fix #4: a reserved-word table ("order") with a reserved-word column ("select")
+        // must seed successfully because the engine always quotes identifiers via the
+        // dialect seam. An engine that emits bare reserved words fails to parse.
+        try (var stmt = conn.createStatement()) {
+            stmt.execute("""
+                    CREATE TABLE "order" (
+                        id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                        code VARCHAR(100) UNIQUE NOT NULL,
+                        "select" VARCHAR(255)
+                    )""");
+        }
+        var yaml = """
+                seed:
+                  order:
+                    - key: code
+                      data:
+                        code: ord-1
+                        select: chosen
+                """.getBytes();
+        var loader = new SeedLoader();
+        var seedFile = loader.parse("ord", SeedLoader.checksum(yaml), yaml);
+
+        var results = Sprout.apply(conn, List.of(seedFile));
+        assertThat(results.get(0).count(SeedExecutor.EntryResult.Outcome.INSERTED)).isEqualTo(1);
+
+        try (var stmt = conn.createStatement()) {
+            var rs = stmt.executeQuery("SELECT \"select\" FROM \"order\" WHERE code = 'ord-1'");
+            rs.next();
+            assertThat(rs.getString(1)).isEqualTo("chosen");
+        }
     }
 }

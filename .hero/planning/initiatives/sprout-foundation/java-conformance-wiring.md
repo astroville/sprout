@@ -2,7 +2,7 @@
 title: "Java engine on the dialect seam, running conformance green (Phase-0 exit gate)"
 slug: java-conformance-wiring
 type: feature
-status: planning
+status: done
 size: large
 parent: sprout-foundation
 depends-on: [conformance-suite, dialect-seam, java-behavior-audit]
@@ -556,10 +556,13 @@ through the `Dialect` seam (SQLite + retained Postgres), and adds a Java
 conformance runner that certifies 18/18 green on SQLite — the Phase-0 exit gate
 that unblocks the Go and Rust ports.
 
-**Status:** planning — engine semantics #1/#2/#3/#5 corrected and test-covered
-this session; remaining engine work (#4 always-quote), the seam refactor, the
-conformance harness, and dialect selection are not yet coded. Depends on
-`conformance-suite`, `dialect-seam`, and `java-behavior-audit` (all designed).
+**Status:** done — all five corrections are landed (#4 always-quote delivered via
+the seam refactor this session; #1/#2/#3/#5 already landed). The `Dialect` seam
+(SqliteDialect + retained PostgresDialect), dialect selection at the `apply()`
+boundary (auto-detect + explicit overload), and the SQLite conformance harness
+are coded and green. `./gradlew test` passes 37 tests: **all 18 conformance
+cases** plus 14 `SproutTest` and 5 `DialectTest`. Phase-0 exit gate certified —
+`go-lib` and `rust-lib` are unblocked.
 
 **Pick up at:** `/deliver java-conformance-wiring` — backports #1/#2/#3/#5 are
 already landed (`mixedCaseFieldDoesNotCauseSpuriousUpdate`,
@@ -574,3 +577,20 @@ boundary. Keep `SproutTest` (H2 + Postgres dialect) green throughout.
 
 **Files:** `src/main/java/dev/sprout/SeedExecutor.java` (`:230,:306,:323,:325,:335-338,:347,:376-390` backports + seam wiring), `src/main/java/dev/sprout/SeedLoader.java:130-138,:193-203` (checksum #5), `src/main/java/dev/sprout/Sprout.java:34-90` (dialect selection), `build.gradle.kts:34-40` (add `sqlite-jdbc` test dep), `.hero/planning/initiatives/sprout-foundation/dialect-seam.md` + `conformance-suite.md` (seam + RUNNER contracts)
 **Skip:** migrating `SproutTest` off H2 (keep H2+Postgres dialect for unit tests, SQLite for conformance); formalizing full PG / adding MySQL (that's `dialect-pg-mysql`); a `$N` placeholder binding (return `"?"`); a `coerce()`/`bindValue()` seam op (driver-layer).
+
+## Delivered (actual files changed)
+
+New:
+- `java/src/main/java/dev/sprout/dialect/Dialect.java` — the four-operation Java seam (`metadataDdl`/`quote`/`placeholder`/`name`; `paramStyle()` omitted, documented).
+- `java/src/main/java/dev/sprout/dialect/SqliteDialect.java` — conformance dialect: ANSI-quote, `?`, exact SQLite DDL (`INTEGER PRIMARY KEY AUTOINCREMENT`).
+- `java/src/main/java/dev/sprout/dialect/PostgresDialect.java` — retained PG/H2 dialect: ANSI-quote, `?`, `BIGINT GENERATED ALWAYS AS IDENTITY` DDL.
+- `java/src/test/java/dev/sprout/conformance/ConformanceTest.java` — `@TestFactory` SQLite harness implementing `RUNNER.md`; one dynamic test per case, fails loudly on a missing corpus.
+- `java/src/test/java/dev/sprout/dialect/DialectTest.java` — seam unit tests (quote escaping, idempotent SQLite DDL + AUTOINCREMENT, retained PG DDL).
+
+Modified:
+- `java/src/main/java/dev/sprout/SeedExecutor.java` — inject `Dialect`; `ensureSproutTables()` emits `dialect.metadataDdl()`; four DML builders route identifiers through `dialect.quote(...)` and binds through `dialect.placeholder(i)`; **deleted** `quoteIdentifier` + `RESERVED_WORDS` (fix #4).
+- `java/src/main/java/dev/sprout/Sprout.java` — `detectDialect(Connection)` (SQLite product → SqliteDialect, else PostgresDialect); explicit `apply(conn, seedFiles, Dialect)` overload; existing overloads auto-detect.
+- `java/src/test/java/dev/sprout/SproutTest.java` — H2 URL `+ CASE_INSENSITIVE_IDENTIFIERS=TRUE` (always-quote gotcha); added `reservedWordTableAndColumnAreAlwaysQuoted` (fix #4 regression).
+- `java/build.gradle.kts` — `testImplementation("org.xerial:sqlite-jdbc:3.45.3.0")` (test-scope).
+
+Result: `./gradlew test` → 37 tests, 0 failures (18 conformance + 14 SproutTest + 5 DialectTest).

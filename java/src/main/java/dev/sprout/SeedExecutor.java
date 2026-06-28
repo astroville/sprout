@@ -1,5 +1,8 @@
 package dev.sprout;
 
+import dev.sprout.dialect.Dialect;
+import dev.sprout.dialect.PostgresDialect;
+
 import java.sql.*;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -58,14 +61,24 @@ public class SeedExecutor {
 
     private final Connection connection;
     private final boolean recordHistory;
+    private final Dialect dialect;
 
     public SeedExecutor(Connection connection) {
-        this(connection, true);
+        this(connection, true, PostgresDialect.INSTANCE);
     }
 
     public SeedExecutor(Connection connection, boolean recordHistory) {
+        this(connection, recordHistory, PostgresDialect.INSTANCE);
+    }
+
+    public SeedExecutor(Connection connection, Dialect dialect) {
+        this(connection, true, dialect);
+    }
+
+    public SeedExecutor(Connection connection, boolean recordHistory, Dialect dialect) {
         this.connection = connection;
         this.recordHistory = recordHistory;
+        this.dialect = dialect;
     }
 
     /**
@@ -123,21 +136,9 @@ public class SeedExecutor {
      */
     public void ensureSproutTables() throws SQLException {
         try (var stmt = connection.createStatement()) {
-            stmt.execute("""
-                    CREATE TABLE IF NOT EXISTS sprout_checksum (
-                        file_name VARCHAR(255) PRIMARY KEY,
-                        checksum VARCHAR(64) NOT NULL,
-                        applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                    )""");
-            stmt.execute("""
-                    CREATE TABLE IF NOT EXISTS sprout_history (
-                        id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-                        file_name VARCHAR(255) NOT NULL,
-                        table_name VARCHAR(255) NOT NULL,
-                        record_key VARCHAR(1024) NOT NULL,
-                        action VARCHAR(32) NOT NULL,
-                        applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                    )""");
+            for (var ddl : dialect.metadataDdl()) {
+                stmt.execute(ddl);
+            }
         }
     }
 
@@ -213,8 +214,10 @@ public class SeedExecutor {
 
     private Map<String, Object> findRecord(String table, Map<String, Object> where) throws SQLException {
         var cols = new ArrayList<>(where.keySet());
-        var sql = "SELECT * FROM " + quoteIdentifier(table) + " WHERE " +
-                cols.stream().map(c -> quoteIdentifier(c) + " = ?").collect(Collectors.joining(" AND "));
+        int[] p = {0};
+        var sql = "SELECT * FROM " + dialect.quote(table) + " WHERE " +
+                cols.stream().map(c -> dialect.quote(c) + " = " + dialect.placeholder(++p[0]))
+                        .collect(Collectors.joining(" AND "));
 
         try (var stmt = connection.prepareStatement(sql)) {
             int i = 1;
@@ -235,10 +238,11 @@ public class SeedExecutor {
 
     private void insertRecord(String table, Map<String, Object> data) throws SQLException {
         var cols = new ArrayList<>(data.keySet());
-        var sql = "INSERT INTO " + quoteIdentifier(table) + " (" +
-                cols.stream().map(this::quoteIdentifier).collect(Collectors.joining(", ")) +
+        int[] p = {0};
+        var sql = "INSERT INTO " + dialect.quote(table) + " (" +
+                cols.stream().map(dialect::quote).collect(Collectors.joining(", ")) +
                 ") VALUES (" +
-                cols.stream().map(c -> "?").collect(Collectors.joining(", ")) + ")";
+                cols.stream().map(c -> dialect.placeholder(++p[0])).collect(Collectors.joining(", ")) + ")";
 
         try (var stmt = connection.prepareStatement(sql)) {
             int i = 1;
@@ -253,10 +257,13 @@ public class SeedExecutor {
         var setCols = new ArrayList<>(changes.keySet());
         var whereCols = new ArrayList<>(where.keySet());
 
-        var sql = "UPDATE " + quoteIdentifier(table) + " SET " +
-                setCols.stream().map(c -> quoteIdentifier(c) + " = ?").collect(Collectors.joining(", ")) +
+        int[] p = {0};
+        var sql = "UPDATE " + dialect.quote(table) + " SET " +
+                setCols.stream().map(c -> dialect.quote(c) + " = " + dialect.placeholder(++p[0]))
+                        .collect(Collectors.joining(", ")) +
                 " WHERE " +
-                whereCols.stream().map(c -> quoteIdentifier(c) + " = ?").collect(Collectors.joining(" AND "));
+                whereCols.stream().map(c -> dialect.quote(c) + " = " + dialect.placeholder(++p[0]))
+                        .collect(Collectors.joining(" AND "));
 
         try (var stmt = connection.prepareStatement(sql)) {
             int i = 1;
@@ -268,8 +275,10 @@ public class SeedExecutor {
 
     private void deleteRecord(String table, Map<String, Object> where) throws SQLException {
         var cols = new ArrayList<>(where.keySet());
-        var sql = "DELETE FROM " + quoteIdentifier(table) + " WHERE " +
-                cols.stream().map(c -> quoteIdentifier(c) + " = ?").collect(Collectors.joining(" AND "));
+        int[] p = {0};
+        var sql = "DELETE FROM " + dialect.quote(table) + " WHERE " +
+                cols.stream().map(c -> dialect.quote(c) + " = " + dialect.placeholder(++p[0]))
+                        .collect(Collectors.joining(" AND "));
 
         try (var stmt = connection.prepareStatement(sql)) {
             int i = 1;
@@ -394,22 +403,6 @@ public class SeedExecutor {
             }
         }
     }
-
-    private String quoteIdentifier(String name) {
-        // Only quote SQL reserved words; most identifiers work unquoted
-        return RESERVED_WORDS.contains(name.toUpperCase()) ? "\"" + name + "\"" : name;
-    }
-
-    private static final java.util.Set<String> RESERVED_WORDS = java.util.Set.of(
-            "USER", "GROUP", "ORDER", "TABLE", "SELECT", "INSERT", "UPDATE", "DELETE",
-            "FROM", "WHERE", "SET", "INTO", "VALUES", "CREATE", "DROP", "ALTER",
-            "INDEX", "KEY", "PRIMARY", "FOREIGN", "REFERENCES", "CHECK", "DEFAULT",
-            "NULL", "NOT", "AND", "OR", "IN", "LIKE", "BETWEEN", "IS", "AS",
-            "ON", "JOIN", "LEFT", "RIGHT", "INNER", "OUTER", "CROSS", "HAVING",
-            "BY", "ASC", "DESC", "LIMIT", "OFFSET", "UNION", "ALL", "DISTINCT",
-            "EXISTS", "CASE", "WHEN", "THEN", "ELSE", "END", "COLUMN", "CONSTRAINT",
-            "GRANT", "REVOKE", "TO", "WITH", "ROLE", "SESSION", "SYSTEM"
-    );
 
     private Map<String, Object> safeKeyMap(SeedFile.SeedEntry entry) {
         try {
