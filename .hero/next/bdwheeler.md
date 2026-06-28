@@ -1,0 +1,28 @@
+---
+user: bdwheeler
+updated: 2026-06-27T21:20:11Z
+repo: bdwheeler/sprout
+---
+
+# bdwheeler's handoff
+
+## Last user ask
+
+> i have this project - its for seed data - to have a canned set of data that rides with an application for setup - and adding to it over time right. its been nice for java projects. i need it for go and rust projects. should we port copies of it in here and have multi language or help figure out the best path?
+
+## Suggested next prompt
+
+_(none — `hero next suggest "..."` to set, or open a Feature to derive one)_
+
+## Recent reflections
+
+_(none yet)_
+
+## Tried and failed (this session)
+
+Nothing this session.
+
+## Your recent activity
+
+Run `git log --oneline --author=<you> -10` for recent commits.
+
