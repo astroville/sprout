@@ -1,0 +1,8 @@
+seed:
+  category:
+    # no row exists -> resolve (nothing to resolve) -> INSERT full data set -> INSERTED
+    - key: code
+      action: create
+      data:
+        code: electronics
+        name: Electronics

@@ -1,0 +1,20 @@
+description: >
+  delete with a non-empty match but no matching row -> SKIPPED (delete is
+  idempotent). The preloaded unrelated row is untouched. A SKIPPED entry
+  produces no history row.
+
+preload:
+  category:
+    - { code: books, name: Books, sort_order: 0 }
+
+outcomes:
+  - { file: V01_seed, table: category, key: { code: obsolete }, outcome: SKIPPED }
+
+tables:
+  category:
+    - { id: "$auto", code: books, name: Books, sort_order: 0 }
+
+checksum:
+  - { file_name: V01_seed, checksum: "$present" }
+
+history: []

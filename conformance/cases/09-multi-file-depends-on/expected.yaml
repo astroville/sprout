@@ -1,0 +1,38 @@
+description: >
+  three files topo-sorted by dependsOn: V01_categories (dependency) first, then
+  V02_products and V03_cleanup (independent of each other, manifest order tie-break:
+  V02 then V03). FK resolves across files (product.category_id -> category). The
+  last file deletes 'obsolete'. Final state has 2 categories and 2 products.
+
+outcomes:
+  # V01_categories first
+  - { file: V01_categories, table: category, key: { code: electronics }, outcome: INSERTED }
+  - { file: V01_categories, table: category, key: { code: books },       outcome: INSERTED }
+  - { file: V01_categories, table: category, key: { code: obsolete },    outcome: INSERTED }
+  # V02_products next (FK across files)
+  - { file: V02_products,   table: product,  key: { code: laptop-1 },    outcome: INSERTED }
+  - { file: V02_products,   table: product,  key: { code: java-book },   outcome: INSERTED }
+  # V03_cleanup last
+  - { file: V03_cleanup,    table: category, key: { code: obsolete },    outcome: DELETED  }
+
+tables:
+  category:
+    # 'obsolete' was deleted by V03 -> only electronics + books remain
+    - { id: "$auto", code: electronics, name: Electronics, sort_order: 0 }
+    - { id: "$auto", code: books,       name: Books,       sort_order: 0 }
+  product:
+    - { id: "$auto", code: laptop-1,  name: Gaming Laptop,  price: "1299.99", category_id: "$auto" }
+    - { id: "$auto", code: java-book, name: Effective Java, price: "45.00",   category_id: "$auto" }
+
+checksum:
+  - { file_name: V01_categories, checksum: "$present" }
+  - { file_name: V02_products,   checksum: "$present" }
+  - { file_name: V03_cleanup,    checksum: "$present" }
+
+history:
+  - { file_name: V01_categories, table_name: category, record_key: '{"code":"electronics"}', action: inserted }
+  - { file_name: V01_categories, table_name: category, record_key: '{"code":"books"}',       action: inserted }
+  - { file_name: V01_categories, table_name: category, record_key: '{"code":"obsolete"}',    action: inserted }
+  - { file_name: V02_products,   table_name: product,  record_key: '{"code":"laptop-1"}',    action: inserted }
+  - { file_name: V02_products,   table_name: product,  record_key: '{"code":"java-book"}',   action: inserted }
+  - { file_name: V03_cleanup,    table_name: category, record_key: '{"code":"obsolete"}',    action: deleted  }

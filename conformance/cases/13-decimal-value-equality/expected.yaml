@@ -1,0 +1,26 @@
+description: >
+  BUG-CATCHER (decimal value-equality, fix #2). The row is preloaded with
+  price=1300.00 and name=Widget; the upsert sets price: 1300 (and the same name).
+  Value-based numeric comparison treats 1300 == 1300.00 -> no change -> SKIPPED on
+  the FIRST apply. The stored price is unchanged. Buggy Java reports a spurious
+  UPDATED. The runner compares price by numeric value, so "1300.00" matches the
+  stored value regardless of SQLite text representation.
+
+second_apply: entries
+
+preload:
+  product:
+    - { code: widget, name: Widget, price: "1300.00", category_id: null }
+
+outcomes:
+  - { file: V01_seed, table: product, key: { code: widget }, outcome: SKIPPED }
+
+tables:
+  product:
+    # price unchanged; compared by numeric value (1300 == 1300.00)
+    - { id: "$auto", code: widget, name: Widget, price: "1300.00", category_id: null }
+
+checksum:
+  - { file_name: V01_seed, checksum: "$present" }
+
+history: []

@@ -1,0 +1,23 @@
+description: >
+  BUG-CATCHER (case-folding, fix #1). A mixed-case `userName` field is folded to
+  match the mixed-case "userName" column. First apply INSERTED. The second apply
+  (entry-level, checksum bypassed) must be SKIPPED -- NOT a spurious UPDATED.
+  Buggy Java lowercases only existing columns, misses the resolved-data key, and
+  emits UPDATED every run, failing the second-apply assertion.
+
+second_apply: entries
+
+outcomes:
+  - { file: V01_seed, table: account, key: { email: alice@example.com }, outcome: INSERTED }
+
+tables:
+  account:
+    # column key uses the physical column name as SQLite returns it. The stored
+    # value is written by the (lowercased) resolved data.
+    - { id: "$auto", email: alice@example.com, userName: alice }
+
+checksum:
+  - { file_name: V01_seed, checksum: "$present" }
+
+history:
+  - { file_name: V01_seed, table_name: account, record_key: '{"email":"alice@example.com"}', action: inserted }

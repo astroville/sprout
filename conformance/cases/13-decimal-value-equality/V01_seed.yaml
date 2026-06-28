@@ -1,0 +1,11 @@
+seed:
+  product:
+    # Stored price is 1300.00 (scale 2). The seed sets price: 1300 (a YAML integer).
+    # Value-based numeric equality (format.md §6) treats 1300 == 1300.00 -> no change
+    # -> SKIPPED. Buggy Java used scale-sensitive BigDecimal.equals (1300 != 1300.00)
+    # and emitted a spurious UPDATED every run -- which fails this case.
+    - key: code
+      data:
+        code: widget
+        name: Widget
+        price: 1300

@@ -1,0 +1,15 @@
+seed:
+  category:
+    # single key -> record_key {"code":"electronics"}  (NOT {code=electronics})
+    - key: code
+      data:
+        code: electronics
+        name: Electronics
+  membership:
+    # composite key in DECLARATION ORDER [tenant_id, code] ->
+    # record_key {"tenant_id":"acme","code":"x"}  (NOT sorted, NOT Map.toString())
+    - key: [tenant_id, code]
+      data:
+        tenant_id: acme
+        code: x
+        role: admin

@@ -1,0 +1,19 @@
+description: >
+  always-quote (fix #4). Seeding the reserved-word table "order" with the
+  reserved-word column "select" must succeed because the engine always quotes
+  identifiers. The INSERT writes both. Behavior is asserted by the successful
+  INSERT, not by inspecting the emitted SQL text. An engine that emits bare
+  reserved words fails to parse on SQLite and this case fails.
+
+outcomes:
+  - { file: V01_seed, table: order, key: { code: ord-1 }, outcome: INSERTED }
+
+tables:
+  order:
+    - { id: "$auto", code: ord-1, select: chosen }
+
+checksum:
+  - { file_name: V01_seed, checksum: "$present" }
+
+history:
+  - { file_name: V01_seed, table_name: order, record_key: '{"code":"ord-1"}', action: inserted }

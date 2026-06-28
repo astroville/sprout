@@ -1,0 +1,2 @@
+# composite key [tenant_id, code]: WHERE + record_key in declaration order
+V01_seed.yaml

@@ -1,0 +1,29 @@
+description: >
+  upsert exercises all three outcomes: SKIPPED on unchanged, UPDATED on a single
+  changed field (sort_order untouched), INSERTED when absent. Second apply is a
+  checksum-level file skip.
+
+preload:
+  category:
+    - { code: books,       name: Books,      sort_order: 0 }
+    - { code: electronics, name: "Old Name", sort_order: 7 }
+
+outcomes:
+  - { file: V01_seed, table: category, key: { code: books },       outcome: SKIPPED  }
+  - { file: V01_seed, table: category, key: { code: electronics }, outcome: UPDATED  }
+  - { file: V01_seed, table: category, key: { code: toys },        outcome: INSERTED }
+
+tables:
+  category:
+    - { id: "$auto", code: books,       name: Books,       sort_order: 0 }
+    # name updated to 'Electronics'; sort_order STAYS 7 (partial update, not nulled)
+    - { id: "$auto", code: electronics, name: Electronics, sort_order: 7 }
+    - { id: "$auto", code: toys,        name: Toys,        sort_order: 0 }
+
+checksum:
+  - { file_name: V01_seed, checksum: "$present" }
+
+history:
+  # SKIPPED 'books' produces NO history row. Only UPDATED + INSERTED do.
+  - { file_name: V01_seed, table_name: category, record_key: '{"code":"electronics"}', action: updated  }
+  - { file_name: V01_seed, table_name: category, record_key: '{"code":"toys"}',        action: inserted }

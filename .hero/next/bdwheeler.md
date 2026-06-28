@@ -1,6 +1,6 @@
 ---
 user: bdwheeler
-updated: 2026-06-28T07:23:48Z
+updated: 2026-06-28T07:33:23Z
 repo: bdwheeler/sprout
 ---
 
@@ -10,7 +10,7 @@ repo: bdwheeler/sprout
 
 > i have this project - its for seed data - to have a canned set of data that rides with an application for setup - and adding to it over time right. its been nice for java projects. i need it for go and rust projects. should we port copies of it in here and have multi language or help figure out the best path?
 
-_possibly stale — 2 commit(s) since, last set 1h 17m ago_
+_possibly stale — 3 commit(s) since, last set 1h 27m ago_
 
 ## Suggested next prompt
 

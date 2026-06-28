@@ -1,0 +1,17 @@
+seed:
+  category:
+    # This entry would INSERT, and its history row is written inside the txn...
+    - key: code
+      data:
+        code: electronics
+        name: Electronics
+  product:
+    # ...but this entry's FK lookup finds NO 'missing-cat' category row -> FAILED.
+    # The whole file rolls back: the category insert above AND its history row are
+    # discarded, nothing from this file persists, and the checksum is NOT written.
+    - key: code
+      data:
+        code: laptop-1
+        name: Gaming Laptop
+        category:
+          code: missing-cat

@@ -2,7 +2,7 @@
 title: "JSON-Schema for a single seed YAML"
 slug: seed-json-schema
 type: feature
-status: planning
+status: done
 size: medium
 parent: sprout-foundation
 depends-on: [spec-format-doc]

@@ -1,0 +1,2 @@
+# BUG-CATCHER (fix #3): record_key is canonical JSON, not Map.toString()
+V01_seed.yaml

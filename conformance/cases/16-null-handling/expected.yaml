@@ -1,0 +1,29 @@
+description: >
+  null semantics (format.md §6.1). both-null -> equal -> SKIPPED (a@x.com);
+  one-null (stored value, seed null) -> change -> UPDATED to NULL (b@x.com);
+  absent row, seed null -> INSERTED with NULL (c@x.com). Null is the literal
+  `null` and is never confused with the empty string.
+
+preload:
+  account:
+    - { email: a@x.com, userName: null }
+    - { email: b@x.com, userName: bob }
+
+outcomes:
+  - { file: V01_seed, table: account, key: { email: a@x.com }, outcome: SKIPPED  }
+  - { file: V01_seed, table: account, key: { email: b@x.com }, outcome: UPDATED  }
+  - { file: V01_seed, table: account, key: { email: c@x.com }, outcome: INSERTED }
+
+tables:
+  account:
+    - { id: "$auto", email: a@x.com, userName: null }
+    - { id: "$auto", email: b@x.com, userName: null }
+    - { id: "$auto", email: c@x.com, userName: null }
+
+checksum:
+  - { file_name: V01_seed, checksum: "$present" }
+
+history:
+  # SKIPPED a@x.com produces no row. UPDATED + INSERTED do.
+  - { file_name: V01_seed, table_name: account, record_key: '{"email":"b@x.com"}', action: updated  }
+  - { file_name: V01_seed, table_name: account, record_key: '{"email":"c@x.com"}', action: inserted }

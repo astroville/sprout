@@ -1,0 +1,20 @@
+dependsOn:
+  - V01_categories
+
+seed:
+  product:
+    - key: code
+      data:
+        code: laptop-1
+        name: Gaming Laptop
+        price: 1299.99
+        category:
+          code: electronics
+    - key: code
+      action: create
+      data:
+        code: java-book
+        name: Effective Java
+        price: 45.00
+        category:
+          code: books

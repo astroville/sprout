@@ -1,0 +1,26 @@
+description: >
+  nested-map `category: {code: electronics}` resolves to category_id (the
+  preloaded category's id) and the INSERT writes the FK column. category_id is
+  non-null and equals the preloaded category row's id (asserted via presence,
+  since auto-increment ids are not portable).
+
+preload:
+  category:
+    - { code: electronics, name: Electronics, sort_order: 0 }
+
+outcomes:
+  - { file: V01_seed, table: product, key: { code: laptop-1 }, outcome: INSERTED }
+
+tables:
+  category:
+    - { id: "$auto", code: electronics, name: Electronics, sort_order: 0 }
+  product:
+    # category_id resolved and written: present + non-null ($auto). The FK directive
+    # field `category` is removed from the resolved data.
+    - { id: "$auto", code: laptop-1, name: Gaming Laptop, price: "1299.99", category_id: "$auto" }
+
+checksum:
+  - { file_name: V01_seed, checksum: "$present" }
+
+history:
+  - { file_name: V01_seed, table_name: product, record_key: '{"code":"laptop-1"}', action: inserted }

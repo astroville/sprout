@@ -1,0 +1,26 @@
+description: >
+  composite key [tenant_id, code]. The WHERE clause uses both identity columns
+  in declaration order, so the upsert of (acme, x) targets exactly the preloaded
+  row -> unchanged -> SKIPPED. (acme, y) is absent -> INSERTED. The composite
+  record_key is canonical JSON in declaration order:
+  {"tenant_id":"acme","code":"y"}.
+
+preload:
+  membership:
+    - { tenant_id: acme, code: x, role: admin }
+
+outcomes:
+  - { file: V01_seed, table: membership, key: { tenant_id: acme, code: x }, outcome: SKIPPED  }
+  - { file: V01_seed, table: membership, key: { tenant_id: acme, code: y }, outcome: INSERTED }
+
+tables:
+  membership:
+    - { tenant_id: acme, code: x, role: admin }
+    - { tenant_id: acme, code: y, role: viewer }
+
+checksum:
+  - { file_name: V01_seed, checksum: "$present" }
+
+history:
+  # SKIPPED (acme,x) -> no history row. Only the INSERTED (acme,y) does.
+  - { file_name: V01_seed, table_name: membership, record_key: '{"tenant_id":"acme","code":"y"}', action: inserted }

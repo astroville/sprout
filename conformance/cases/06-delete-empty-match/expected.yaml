@@ -1,0 +1,26 @@
+description: >
+  delete with an empty match map, and delete with an absent match -> BOTH
+  SKIPPED. The engine MUST NOT delete all rows. The preloaded rows all survive.
+  No history rows for SKIPPED entries.
+
+preload:
+  category:
+    - { code: electronics, name: Electronics, sort_order: 0 }
+    - { code: books,       name: Books,       sort_order: 0 }
+    - { code: toys,        name: Toys,        sort_order: 0 }
+
+outcomes:
+  - { file: V01_seed, table: category, key: {}, outcome: SKIPPED }
+  - { file: V01_seed, table: category, key: {}, outcome: SKIPPED }
+
+tables:
+  category:
+    # ALL three rows survive -- nothing was deleted
+    - { id: "$auto", code: electronics, name: Electronics, sort_order: 0 }
+    - { id: "$auto", code: books,       name: Books,       sort_order: 0 }
+    - { id: "$auto", code: toys,        name: Toys,        sort_order: 0 }
+
+checksum:
+  - { file_name: V01_seed, checksum: "$present" }
+
+history: []

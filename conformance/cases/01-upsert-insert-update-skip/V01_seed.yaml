@@ -1,0 +1,17 @@
+seed:
+  category:
+    # books: preloaded with same name -> SKIPPED (unchanged)
+    - key: code
+      data:
+        code: books
+        name: Books
+    # electronics: preloaded with 'Old Name' -> UPDATED (only name changes)
+    - key: code
+      data:
+        code: electronics
+        name: Electronics
+    # toys: absent -> INSERTED
+    - key: code
+      data:
+        code: toys
+        name: Toys

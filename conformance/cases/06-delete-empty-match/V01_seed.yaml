@@ -1,0 +1,9 @@
+seed:
+  category:
+    # delete with an EMPTY match -> SKIPPED. An engine MUST NOT interpret an empty
+    # match as "delete every row of the table" (format.md §5.2 / latent #8).
+    - key: code
+      action: delete
+      match: {}
+    # delete with an ABSENT match (no match key at all) -> also SKIPPED.
+    - action: delete

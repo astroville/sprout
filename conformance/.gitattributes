@@ -1,0 +1,8 @@
+# Force LF line endings for all conformance fixtures so seed-file checksums
+# (MD5 over LF-normalized bytes, format.md §12) are byte-stable across platforms.
+# This is the corpus-local enforcement; it composes with the repo-root
+# .gitattributes. This spec owns the /conformance/** rules.
+*.yaml text eol=lf
+*.yml  text eol=lf
+*.list text eol=lf
+*.sql  text eol=lf

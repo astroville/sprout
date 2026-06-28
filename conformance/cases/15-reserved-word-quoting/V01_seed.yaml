@@ -1,0 +1,9 @@
+seed:
+  # 'order' is a reserved word (table) with a reserved-word column 'select'.
+  # The engine must ALWAYS quote identifiers, so the INSERT parses on SQLite.
+  # An engine that emits bare `order`/`select` fails to parse -> case fails.
+  order:
+    - key: code
+      data:
+        code: ord-1
+        select: chosen

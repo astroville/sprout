@@ -1,0 +1,17 @@
+seed:
+  account:
+    # a@x.com preloaded with userName NULL; seed null -> both null -> SKIPPED (§6.1.1)
+    - key: email
+      data:
+        email: a@x.com
+        userName: null
+    # b@x.com preloaded with userName 'bob'; seed null -> one null -> change -> UPDATED (§6.1.2)
+    - key: email
+      data:
+        email: b@x.com
+        userName: null
+    # c@x.com absent; seed null -> INSERT writes NULL
+    - key: email
+      data:
+        email: c@x.com
+        userName: null

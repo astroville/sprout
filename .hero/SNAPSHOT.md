@@ -1,6 +1,6 @@
 # Project Snapshot — sprout
 
-_Last refreshed: 2026-06-28T00:29:19Z · projected from 23 source nodes_
+_Last refreshed: 2026-06-28T07:33:23Z · projected from 23 source nodes_
 
 ## Surfaces
 
@@ -26,11 +26,11 @@ _Nothing recent._
 
 ## Next up across surfaces
 
-1. **(unassigned)** — `conformance-suite` (—, planning)
-2. **(unassigned)** — `csharp-lib-spec` (—, planning)
-3. **(unassigned)** — `dialect-pg-mysql` (—, planning)
-4. **(unassigned)** — `dialect-seam` (—, planning)
-5. **(unassigned)** — `go-cli` (—, planning)
+1. **(unassigned)** — `csharp-lib-spec` (—, planning)
+2. **(unassigned)** — `dialect-pg-mysql` (—, planning)
+3. **(unassigned)** — `go-cli` (—, planning)
+4. **(unassigned)** — `go-lib` (—, planning)
+5. **(unassigned)** — `groovy-wrapper-spec` (—, planning)
 
 ## Open risks & blockers
 

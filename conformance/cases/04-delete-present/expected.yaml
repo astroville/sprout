@@ -1,0 +1,22 @@
+description: >
+  delete with a non-empty match that finds a row -> DELETED. The matched row is
+  removed; the other preloaded row is untouched. History records 'deleted' with
+  the match identity as the canonical-JSON record_key.
+
+preload:
+  category:
+    - { code: obsolete, name: Obsolete Category, sort_order: 0 }
+    - { code: books,    name: Books,             sort_order: 0 }
+
+outcomes:
+  - { file: V01_seed, table: category, key: { code: obsolete }, outcome: DELETED }
+
+tables:
+  category:
+    - { id: "$auto", code: books, name: Books, sort_order: 0 }
+
+checksum:
+  - { file_name: V01_seed, checksum: "$present" }
+
+history:
+  - { file_name: V01_seed, table_name: category, record_key: '{"code":"obsolete"}', action: deleted }

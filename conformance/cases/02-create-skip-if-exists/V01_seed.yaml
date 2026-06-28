@@ -1,0 +1,11 @@
+seed:
+  product:
+    # laptop-1 already exists with name 'Gaming Laptop' / price 1299.99.
+    # create finds the existing row FIRST (before resolving FK or data) -> SKIPPED.
+    # The differing seed data below MUST be ignored; the stored row is untouched.
+    - key: code
+      action: create
+      data:
+        code: laptop-1
+        name: Different Name
+        price: 999.99

@@ -2,7 +2,7 @@
 title: "Dialect seam + SQLite implementation"
 slug: dialect-seam
 type: feature
-status: planning
+status: done
 size: large
 parent: sprout-foundation
 depends-on: [spec-format-doc]

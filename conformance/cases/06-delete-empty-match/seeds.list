@@ -1,0 +1,2 @@
+# delete: empty/absent match -> SKIPPED, MUST NOT delete all rows
+V01_seed.yaml

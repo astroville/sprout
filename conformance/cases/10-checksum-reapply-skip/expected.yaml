@@ -1,0 +1,23 @@
+description: >
+  first apply inserts two rows and records the checksum. The second apply, with
+  the file bytes unchanged, must SKIP THE ENTIRE FILE via checksum equality: no
+  entry results, no new history rows, no row churn. This is the default
+  second_apply mode (checksum file-skip).
+
+second_apply: checksum
+
+outcomes:
+  - { file: V01_seed, table: category, key: { code: electronics }, outcome: INSERTED }
+  - { file: V01_seed, table: category, key: { code: books },       outcome: INSERTED }
+
+tables:
+  category:
+    - { id: "$auto", code: electronics, name: Electronics, sort_order: 0 }
+    - { id: "$auto", code: books,       name: Books,       sort_order: 0 }
+
+checksum:
+  - { file_name: V01_seed, checksum: "$present" }
+
+history:
+  - { file_name: V01_seed, table_name: category, record_key: '{"code":"electronics"}', action: inserted }
+  - { file_name: V01_seed, table_name: category, record_key: '{"code":"books"}',       action: inserted }

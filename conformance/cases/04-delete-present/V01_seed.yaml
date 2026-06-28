@@ -1,0 +1,7 @@
+seed:
+  category:
+    # 'obsolete' is preloaded -> matching row found -> DELETED
+    - key: code
+      action: delete
+      match:
+        code: obsolete

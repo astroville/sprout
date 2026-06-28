@@ -1,0 +1,24 @@
+description: >
+  entry-level idempotency with the checksum-skip BYPASSED (the force-apply path).
+  First apply INSERTs both rows. The second apply re-runs the entries (checksum
+  not consulted) and every entry must converge to SKIPPED -- no UPDATE, no new
+  history rows, no row churn. This isolates action-level idempotency (upsert of
+  an unchanged row) from the file-level checksum skip.
+
+second_apply: entries
+
+outcomes:
+  - { file: V01_seed, table: category, key: { code: electronics }, outcome: INSERTED }
+  - { file: V01_seed, table: category, key: { code: books },       outcome: INSERTED }
+
+tables:
+  category:
+    - { id: "$auto", code: electronics, name: Electronics, sort_order: 0 }
+    - { id: "$auto", code: books,       name: Books,       sort_order: 0 }
+
+checksum:
+  - { file_name: V01_seed, checksum: "$present" }
+
+history:
+  - { file_name: V01_seed, table_name: category, record_key: '{"code":"electronics"}', action: inserted }
+  - { file_name: V01_seed, table_name: category, record_key: '{"code":"books"}',       action: inserted }

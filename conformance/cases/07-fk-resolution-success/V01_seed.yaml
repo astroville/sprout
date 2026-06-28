@@ -1,0 +1,11 @@
+seed:
+  product:
+    # category is map-valued -> FK directive. Lookup category WHERE code=electronics,
+    # read its `id`, replace with category_id, then INSERT writes the FK column.
+    - key: code
+      data:
+        code: laptop-1
+        name: Gaming Laptop
+        price: 1299.99
+        category:
+          code: electronics

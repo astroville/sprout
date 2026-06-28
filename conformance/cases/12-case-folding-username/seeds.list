@@ -1,0 +1,2 @@
+# BUG-CATCHER (fix #1): mixed-case userName must fold to match "userName" column
+V01_seed.yaml

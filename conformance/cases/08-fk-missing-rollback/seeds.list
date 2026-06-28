@@ -1,0 +1,2 @@
+# FK missing -> entry FAILED -> whole-file rollback; checksum absent
+V01_seed.yaml

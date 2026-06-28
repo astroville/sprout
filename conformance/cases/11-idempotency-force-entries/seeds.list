@@ -1,0 +1,2 @@
+# entry-level idempotency: with checksum bypassed, every entry -> SKIPPED on re-apply
+V01_seed.yaml

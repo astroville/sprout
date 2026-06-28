@@ -1,0 +1,25 @@
+description: >
+  a missing referenced FK row makes the entry FAILED, which rolls back the whole
+  file: the earlier INSERTED category row and its history row are discarded,
+  nothing from the file persists, and the checksum row is ABSENT (so the file
+  re-runs next invocation). Processing stops at the first FAILED entry.
+
+outcomes:
+  # First entry succeeds within the txn, second FAILS -> rollback. Both outcomes
+  # are reported in apply order; the file result is success=false.
+  - { file: V01_seed, table: category, key: { code: electronics }, outcome: INSERTED }
+  - { file: V01_seed, table: product,  key: { code: laptop-1 },    outcome: FAILED   }
+
+tables:
+  # Nothing persisted -- the category insert was rolled back.
+  category: []
+  product: []
+
+checksum:
+  # No checksum row: the failed file did not commit, so it re-runs next time.
+  - { file_name: V01_seed, checksum: "$absent" }
+
+history:
+  # No history rows: the INSERTED entry's history row was rolled back with the
+  # file; FAILED never writes one.
+  []

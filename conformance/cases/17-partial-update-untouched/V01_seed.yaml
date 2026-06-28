@@ -1,0 +1,9 @@
+seed:
+  category:
+    # Preloaded: name='Old Name', sort_order=5. Seed changes only `name`.
+    # UPDATE sets ONLY `name`; sort_order is absent from the seed and MUST NOT be
+    # nulled or reset -> it stays 5 (format.md §9).
+    - key: code
+      data:
+        code: electronics
+        name: Electronics

@@ -1,0 +1,2 @@
+# reserved-word table 'order' + column 'select' must be always-quoted (fix #4)
+V01_seed.yaml

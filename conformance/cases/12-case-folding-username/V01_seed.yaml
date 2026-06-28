@@ -1,0 +1,12 @@
+seed:
+  account:
+    # The column is physically "userName" (mixed case). The YAML field below is
+    # also 'userName'. Case-folding lowercases BOTH sides (field -> username,
+    # column -> username) so they line up. On the second apply the stored value
+    # equals the seed value -> SKIPPED. A naive port that lowercases only the
+    # existing-row columns (legacy Java) misses the lookup and emits a spurious
+    # UPDATED every run -- which fails this case.
+    - key: email
+      data:
+        email: alice@example.com
+        userName: alice

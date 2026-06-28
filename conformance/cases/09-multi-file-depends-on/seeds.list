@@ -1,0 +1,4 @@
+# multi-file: V01 -> V02 -> V03 via dependsOn; FK across files; delete in last file
+V01_categories.yaml
+V02_products.yaml
+V03_cleanup.yaml

@@ -1,0 +1,2 @@
+# BUG-CATCHER (fix #2): price 1300 vs stored 1300.00 -> value-equal -> SKIPPED
+V01_seed.yaml

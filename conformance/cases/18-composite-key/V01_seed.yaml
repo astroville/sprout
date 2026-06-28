@@ -1,0 +1,16 @@
+seed:
+  membership:
+    # (acme, x) is preloaded with role=admin and unchanged here -> SKIPPED.
+    # The composite WHERE (tenant_id AND code, in declaration order) must target
+    # exactly this row.
+    - key: [tenant_id, code]
+      data:
+        tenant_id: acme
+        code: x
+        role: admin
+    # (acme, y) absent -> INSERTED. record_key is composite, declaration order.
+    - key: [tenant_id, code]
+      data:
+        tenant_id: acme
+        code: y
+        role: viewer

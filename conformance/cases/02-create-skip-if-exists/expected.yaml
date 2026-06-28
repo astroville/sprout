@@ -1,0 +1,21 @@
+description: >
+  create on an existing row -> SKIPPED; the existing row is left completely
+  untouched (name/price unchanged) even though the seed data differs. No
+  history row for a SKIPPED entry.
+
+preload:
+  product:
+    - { code: laptop-1, name: Gaming Laptop, price: "1299.99", category_id: null }
+
+outcomes:
+  - { file: V01_seed, table: product, key: { code: laptop-1 }, outcome: SKIPPED }
+
+tables:
+  product:
+    # name STILL 'Gaming Laptop', price STILL 1299.99 -- seed's differing values ignored
+    - { id: "$auto", code: laptop-1, name: Gaming Laptop, price: "1299.99", category_id: null }
+
+checksum:
+  - { file_name: V01_seed, checksum: "$present" }
+
+history: []

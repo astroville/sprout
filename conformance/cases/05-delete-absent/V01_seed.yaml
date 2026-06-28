@@ -1,0 +1,7 @@
+seed:
+  category:
+    # 'obsolete' does NOT exist -> match is non-empty but finds no row -> SKIPPED
+    - key: code
+      action: delete
+      match:
+        code: obsolete

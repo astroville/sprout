@@ -2,7 +2,7 @@
 title: "Shared conformance suite under /conformance"
 slug: conformance-suite
 type: feature
-status: planning
+status: done
 size: large
 parent: sprout-foundation
 depends-on: [spec-format-doc, java-behavior-audit]
@@ -349,6 +349,24 @@ deterministic across platforms:
 - Document in `RUNNER.md` that a CRLF fixture breaks checksum determinism and is
   a corpus defect — a CI check (`git ls-files --eol`) SHOULD assert no
   `/conformance` fixture is CRLF.
+
+### Delivered files
+
+Built by `/deliver conformance-suite`:
+
+- `conformance/schema.sql` — SQLite target schema (category, product+FK, account
+  with mixed-case `"userName"`, composite-key membership, reserved-word `"order"`
+  with `"select"`, DECIMAL price); metadata tables intentionally absent.
+- `conformance/.gitattributes` — forces `*.yaml`/`*.yml`/`*.list`/`*.sql` to
+  `text eol=lf`.
+- `conformance/RUNNER.md` — language-neutral runner contract (fresh in-memory
+  SQLite → schema → preload → first apply + four-surface diff → second apply
+  idempotency), including the normative comparison algorithm.
+- `conformance/README.md` — updated to point at `RUNNER.md` and `/spec/format.md`.
+- `conformance/cases/01..18/` — all 18 catalog cases, each with `seeds.list`,
+  seed YAML(s), and `expected.yaml`. Bug-catchers 12/13/14 encode the corrected
+  semantics (case-fold SKIP, decimal value-equality SKIP, canonical-JSON
+  record_key).
 
 ## Case catalog
 

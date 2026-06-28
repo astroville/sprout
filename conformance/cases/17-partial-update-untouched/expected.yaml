@@ -1,0 +1,22 @@
+description: >
+  partial update (format.md §9). The preloaded row has sort_order=5; the upsert
+  changes only `name`. UPDATE sets only the changed field; sort_order is absent
+  from the seed and stays 5 -- it is never nulled or reset.
+
+preload:
+  category:
+    - { code: electronics, name: "Old Name", sort_order: 5 }
+
+outcomes:
+  - { file: V01_seed, table: category, key: { code: electronics }, outcome: UPDATED }
+
+tables:
+  category:
+    # name updated; sort_order STAYS 5
+    - { id: "$auto", code: electronics, name: Electronics, sort_order: 5 }
+
+checksum:
+  - { file_name: V01_seed, checksum: "$present" }
+
+history:
+  - { file_name: V01_seed, table_name: category, record_key: '{"code":"electronics"}', action: updated }
