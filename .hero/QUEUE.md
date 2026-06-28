@@ -6,32 +6,7 @@
 
 # Hero Ready Queue
 
-_Generated: 2026-06-28T08:46:32Z · 7 ready specs_
-
-## sprout-polyglot — "Sprout Polyglot — Multi-Language, Multi-Database Seeding"
-_initiative · planning · horizon: now_
-
-A four-initiative program that turns the single Java Sprout seeder into a
-multi-language, multi-DB seeding standard: a Foundation keystone (spec +
-conformance + dialect seam + recertified Java), then native Go/Rust engines and
-PG/MySQL dialects (Tier 1), design-only port specs for Python/TS/Ruby/C#
-(Tier 2), and cheap Groovy/Kotlin JVM wrappers (Tier 3).
-
-**Status:** planning — program restructured into 4 sub-initiatives + 17 leaf
-specs; no design or code yet.
-
-**Pick up at:** start with `sprout-foundation`. Run `/design repo-restructure`
-first (no deps), then `/design java-behavior-audit` — the audit is the program
-critical path and must finish before `spec-format-doc` is written. Tier 2 can
-begin once the Foundation design artifacts land; Tier 1 and Tier 3 wait for the
-`java-conformance-wiring` exit gate.
-
-→ `.hero/planning/initiatives/sprout-polyglot/spec.md`
-
-**Files:** `.hero/planning/initiatives/sprout-foundation/spec.md`, `src/main/java/dev/sprout/SeedExecutor.java:230,289-313,335-338`, `src/main/java/dev/sprout/SeedLoader.java:140-203`
-**Skip:** authoring `spec-format-doc` before the audit lands (codifies guesses); pulling Postgres/MySQL into Foundation (it's a Tier 1 epic); treating Groovy/Kotlin as fresh ports (they wrap the Java engine).
-
----
+_Generated: 2026-06-28T09:00:17Z · 7 ready specs_
 
 ## sprout-tier3 — "Sprout Tier 3 — cheap JVM wrappers over the Java engine"
 _initiative · planning · horizon: now_
@@ -92,6 +67,31 @@ across all three. Fans out off the Foundation exit gate.
 
 **Files:** `src/main/java/dev/sprout/SeedExecutor.java:230,289-313,335-338`, `src/main/java/dev/sprout/SeedLoader.java:193-203`
 **Skip:** starting any Tier 1 port before the Foundation gate is green (no trustworthy oracle); pulling PG/MySQL forward (it waits on both engines).
+
+---
+
+## sprout-polyglot — "Sprout Polyglot — Multi-Language, Multi-Database Seeding"
+_initiative · planning · horizon: now_
+
+A four-initiative program that turns the single Java Sprout seeder into a
+multi-language, multi-DB seeding standard: a Foundation keystone (spec +
+conformance + dialect seam + recertified Java), then native Go/Rust engines and
+PG/MySQL dialects (Tier 1), design-only port specs for Python/TS/Ruby/C#
+(Tier 2), and cheap Groovy/Kotlin JVM wrappers (Tier 3).
+
+**Status:** planning — program restructured into 4 sub-initiatives + 17 leaf
+specs; no design or code yet.
+
+**Pick up at:** start with `sprout-foundation`. Run `/design repo-restructure`
+first (no deps), then `/design java-behavior-audit` — the audit is the program
+critical path and must finish before `spec-format-doc` is written. Tier 2 can
+begin once the Foundation design artifacts land; Tier 1 and Tier 3 wait for the
+`java-conformance-wiring` exit gate.
+
+→ `.hero/planning/initiatives/sprout-polyglot/spec.md`
+
+**Files:** `.hero/planning/initiatives/sprout-foundation/spec.md`, `src/main/java/dev/sprout/SeedExecutor.java:230,289-313,335-338`, `src/main/java/dev/sprout/SeedLoader.java:140-203`
+**Skip:** authoring `spec-format-doc` before the audit lands (codifies guesses); pulling Postgres/MySQL into Foundation (it's a Tier 1 epic); treating Groovy/Kotlin as fresh ports (they wrap the Java engine).
 
 ---
 

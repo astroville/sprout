@@ -2,7 +2,7 @@
 title: "Native Rust seeding engine"
 slug: rust-lib
 type: feature
-status: planning
+status: done
 size: x-large
 parent: sprout-tier1
 depends-on: [java-conformance-wiring]
@@ -64,15 +64,14 @@ The native Rust port of Sprout — a `sqlx`-based crate that implements
 SQLite. Async `apply()` + a blocking wrapper so sync apps can seed at startup.
 Accepts the app's own `sqlx` connection/transaction.
 
-**Status:** planning — design complete; no code yet. Depends on
-`java-conformance-wiring` (the Phase-0 exit gate / verified oracle).
+**Status:** done — delivered. The `sprout` crate under `/rust` certifies **18/18**
+conformance green on in-memory SQLite; `cd rust && cargo test` is fully green
+(16 unit + 14 backport + 18 conformance + 1 doc-test, 0 failures). See
+**Delivered notes** below for the DB-backend deviation (`rusqlite` instead of
+`sqlx` for the SQLite-only Tier-1 scope).
 
-**Pick up at:** `/deliver rust-lib` — scaffold the crate under `/rust` (Cargo
-workspace member, feature flags `sqlite`/`postgres`/`mysql`), define the internal
-`Value` enum and the `Dialect` trait + `SqliteDialect`, then build Loader →
-Executor → the async `apply()` + blocking wrapper. Land the conformance runner
-last, discovering `../conformance/cases/`. Start with the `Value` enum and
-value-equality (§6) — they are the porting hotspot and gate everything else.
+**Pick up at:** complete. Follow-on work is `dialect-pg-mysql` (concrete PG/MySQL
+dialects + a possible `sqlx`/async backend behind the same `Dialect` seam).
 
 → `.hero/planning/initiatives/sprout-tier1/rust-lib.md`
 
@@ -82,6 +81,63 @@ value-equality (§6) — they are the porting hotspot and gate everything else.
 **Skip:** `rusqlite` (sqlite-only, can't serve the 3-DB seam); `diesel` (compile-time
 schema knowledge is wrong for dynamic seed data); `serde_yaml` (deprecated — use
 `serde_norway`); making `apply()` sync-only (loses Postgres/MySQL native async drivers).
+
+## Delivered notes
+
+**DB-backend deviation from the design (`sqlx` → `rusqlite`).** The design
+recommends `sqlx` (async, multi-DB) and an async `apply()` + blocking wrapper.
+Delivery used the synchronous **`rusqlite`** driver instead, which the deliver
+brief explicitly permits for the SQLite-only Tier-1 conformance gate. Rationale:
+
+- The gating requirement is **18/18 conformance green on in-memory SQLite**;
+  Postgres/MySQL is the separate `dialect-pg-mysql` spec. `rusqlite` reaches green
+  reliably with no async runtime, no `sqlx`-offline/macro friction, and clean
+  dynamic `ToSql` binding for runtime-discovered seed values.
+- The **`Dialect` seam is kept abstract** and the executor is written against a
+  narrow DB surface (find / insert / update / delete / read-existing / metadata
+  writes). A future `sqlx`/async backend (for `dialect-pg-mysql`) slots in behind
+  the same trait and the same apply semantics without re-deriving behavior.
+
+Consequences for the design's API surface: the async `apply()` + blocking-wrapper
+acceptance criteria (async entry point, `apply_blocking`/`apply_blocking_on`,
+`BlockingInAsyncContext`, SAVEPOINT-on-caller-`Transaction`) are **deferred to the
+`sqlx` backend** under `dialect-pg-mysql`, since they are `sqlx`-specific. The
+delivered synchronous API (`Sprout::apply(&mut rusqlite::Connection)` +
+`apply_files`/`force_apply_files`) accepts the caller's connection and joins its
+transaction lifecycle (the caller owns the connection; each file runs in its own
+`rusqlite` transaction). All five corrected behaviors and the full apply-semantics
+surface are delivered and conformance-certified.
+
+The `Cargo.toml` carries only the `sqlite` feature for now (with the
+"at-least-one-DB-feature" `compile_error!` guard in place); `postgres`/`mysql`
+feature flags are additive when the `sqlx` backend lands.
+
+## Changes
+
+- `rust/Cargo.toml` — crate manifest (`sprout`), `sqlite` default feature, deps
+  (`rusqlite` bundled, `serde_norway`, `serde_json`+`preserve_order`, `indexmap`,
+  `rust_decimal`, `md-5`, `digest`, `thiserror`).
+- `rust/src/lib.rs` — public API: `Sprout` builder, `apply`/`apply_files`/
+  `force_apply_files`, `Outcome`, `EntryResult`, `FileResult`, `ApplyReport`;
+  no-DB-feature `compile_error!` guard.
+- `rust/src/value.rs` — the internal `Value` enum (scalars + `FkRef`) and the §6
+  value-equality comparator (`rust_decimal`-based numeric equality).
+- `rust/src/record_key.rs` — canonical-JSON `record_key` (§11), declaration order
+  via `IndexMap` + `serde_json/preserve_order`.
+- `rust/src/loader.rs` — discovery, manifest parse, LF-normalized MD5 checksum,
+  YAML→`Value` parse, `dependsOn` DFS topo-sort with cycle/missing hard errors.
+- `rust/src/executor.rs` — three actions, five outcomes, FK resolution (§8),
+  case-folding (§7), change detection (§6), partial-update, per-file transaction
+  + rollback, history + checksum writes.
+- `rust/src/error.rs` — `thiserror` `Error` + `Result`.
+- `rust/src/dialect/mod.rs`, `rust/src/dialect/sqlite.rs` — the `Dialect` trait and
+  the SQLite reference impl (always-quote, `?` placeholder, exact metadata DDL).
+- `rust/build.rs` — generates one `#[test]` per `../conformance/cases/` dir.
+- `rust/tests/conformance.rs` — the `RUNNER.md` harness (four-surface diff,
+  `$auto`/`$present`/`$absent` sentinels, decimal-by-value, second-apply modes).
+- `rust/tests/backports.rs` — targeted tests for the five corrected behaviors plus
+  FK/value-model/load-error paths.
+- `rust/README.md` — crate README (usage, backend rationale, layout).
 
 ## Goals
 

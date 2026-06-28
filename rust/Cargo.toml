@@ -1,0 +1,29 @@
+[package]
+name = "sprout"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.74"
+description = "Sprout — a YAML database-seeding engine. Native Rust port implementing the corrected /spec/format.md apply-semantics, certified against the shared conformance corpus on SQLite."
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/sprout-seed/sprout"
+readme = "README.md"
+keywords = ["seed", "database", "sqlite", "migration", "yaml"]
+categories = ["database"]
+
+[features]
+default = ["sqlite"]
+# At least one DB feature MUST be enabled (enforced by a compile_error guard in lib.rs).
+sqlite = ["dep:rusqlite"]
+
+[dependencies]
+rusqlite = { version = "0.32", features = ["bundled"], optional = true }
+serde = { version = "1", features = ["derive"] }
+serde_norway = "0.9"
+serde_json = { version = "1", features = ["preserve_order"] }
+indexmap = { version = "2", features = ["serde"] }
+rust_decimal = "1"
+md-5 = "0.10"
+digest = "0.10"
+thiserror = "2"
+
+[dev-dependencies]
