@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- TFM: only the .NET 10 SDK is installed in this environment, and the
+         net8.0/netstandard2.0 targeting packs do not resolve here. We target
+         net10.0 to get to green. A real release would multi-target
+         netstandard2.0;net8.0 for reach (see csharp-lib-spec "Packaging"),
+         with a hex polyfill for Convert.ToHexString on netstandard2.0. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <PackageId>Sprout</PackageId>
+    <RootNamespace>Sprout</RootNamespace>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Runtime/core dependency surface: YamlDotNet only. No provider, no ORM. -->
+    <PackageReference Include="YamlDotNet" Version="16.2.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Let the conformance/test project unit-test the internal value-equality and
+         record_key chokepoints directly. -->
+    <InternalsVisibleTo Include="Sprout.Conformance" />
+  </ItemGroup>
+
+</Project>

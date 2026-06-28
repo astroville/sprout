@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Sprout/Sprout.csproj" />
+  </Folder>
+  <Folder Name="/test/">
+    <Project Path="test/Sprout.Conformance/Sprout.Conformance.csproj" />
+  </Folder>
+</Solution>

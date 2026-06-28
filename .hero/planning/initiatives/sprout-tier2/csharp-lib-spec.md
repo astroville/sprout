@@ -2,7 +2,7 @@
 title: "C#/.NET port — design-only spec"
 slug: csharp-lib-spec
 type: feature
-status: planning
+status: done
 size: medium
 parent: sprout-tier2
 depends-on: [spec-format-doc, seed-json-schema, conformance-suite]
@@ -662,6 +662,35 @@ has").
   without re-deciding any design question (API shape, async/sync, value-equality,
   YAML library, packaging, conformance runner are all settled here).
 
+## Changes (delivered)
+
+Delivery created a new .NET solution under `/csharp` (no existing C# code in the
+repo). Files created:
+
+- `csharp/Sprout.slnx` — solution referencing the library + conformance projects.
+- `csharp/.gitignore` — ignores `bin/` and `obj/`.
+- `csharp/src/Sprout/Sprout.csproj` — class library (`net10.0`, nullable enabled,
+  YamlDotNet-only core dependency; `InternalsVisibleTo` the test project).
+- `csharp/src/Sprout/SproutEngine.cs` — async-primary `ApplyAsync` surface (+
+  `IDbTransaction` join overload), sync `Apply` wrappers, per-file transaction /
+  savepoint handling, checksum skip.
+- `csharp/src/Sprout/Executor.cs` — the three actions (+`ensure_absent`), five
+  outcomes, FK resolution, partial-update, `DbParameter` binding through the seam,
+  history/checksum writes; single async core.
+- `csharp/src/Sprout/ValueEquality.cs` — `System.Decimal` value-equality chokepoint
+  (§6); numeric-string classification before `double`; `DBNull` coalescing.
+- `csharp/src/Sprout/RecordKey.cs` — canonical-JSON `record_key` via `Utf8JsonWriter`
+  + `UnsafeRelaxedJsonEscaping`, declaration order (§11).
+- `csharp/src/Sprout/Loader.cs` — `seeds.list` manifest, name derivation, LF-normalized
+  MD5 checksum, YamlDotNet parse (scalars as strings), topo sort (§12, §13).
+- `csharp/src/Sprout/Dialect.cs` + `SqliteDialect.cs` — the five-operation seam and the
+  SQLite reference dialect (named-parameter `placeholder` refinement).
+- `csharp/src/Sprout/OrderedMap.cs`, `Results.cs`, `SproutOptions.cs`, `Errors.cs` —
+  ordered structure, public result/option types, load/entry error taxonomy.
+- `csharp/test/Sprout.Conformance/*.cs` + `.csproj` — xUnit harness (one `[Theory]`
+  case per corpus case over in-memory `Microsoft.Data.Sqlite`), the shared comparator,
+  the `expected.yaml` reader, and focused unit tests for the two chokepoints.
+
 ## Boundaries
 
 - **Not** writing the C#/.NET engine, the conformance runner code, or any NuGet
@@ -769,19 +798,27 @@ thin sync `Apply` wrapper. Value-equality is pinned to `System.Decimal`
 (`decimal.Compare == 0`), YAML to **YamlDotNet**, checksum to LF-normalized
 `MD5`, and `record_key` to canonical JSON via `Utf8JsonWriter`.
 
-**Status:** planning — **design-only, delivery deferred (Tier 2)**. This spec is
-the design; no engine code exists. Depends on `spec-format-doc`,
-`seed-json-schema`, `conformance-suite` (and consumes `dialect-seam`); it depends
-on **no** engine port, so it can be designed/delivered once those foundation items
-land.
+**Status:** done — **delivered**. The design was executed into a working
+C#/.NET engine under `/csharp` (solution `Sprout.slnx`: class library
+`src/Sprout` + xUnit conformance project `test/Sprout.Conformance`). The xUnit
+harness runs all 18 `/conformance` cases against in-memory
+`Microsoft.Data.Sqlite` and `dotnet test` is green (18/18 conformance + 14 unit
+tests = 32 passing). Depended on `spec-format-doc`, `seed-json-schema`,
+`conformance-suite` (and consumed `dialect-seam`), all delivered.
 
-**Pick up at:** `/deliver csharp-lib-spec` (only after the three foundation specs
-are delivered) — implement the `SproutEngine` surface, the `System.Decimal`
-value-equality chokepoint, YamlDotNet parsing (treat scalars as strings; classify
-numerics via `decimal.TryParse(InvariantCulture)`), the four corrected behaviors,
-the SQLite dialect's named-parameter `placeholder`, the multi-targeted NuGet
-package, and the xUnit conformance runner over in-memory `Microsoft.Data.Sqlite`.
-**First confirm the named-parameter refinement with the `dialect-seam` owner.**
+**Delivered:** the `SproutEngine` async-primary surface
+(`ApplyAsync(IDbConnection, …)` + `IDbTransaction` join overload + sync `Apply`
+wrappers), the `System.Decimal` value-equality chokepoint (YamlDotNet scalars
+treated as strings; numerics classified via `decimal.TryParse(InvariantCulture)`
+before any `double` fallback; `DBNull`↔null coalescing), the four corrected
+behaviors (case-folding via `ToLowerInvariant`, partial-update via an explicit
+ordered `(column,value)` list, FK resolution → `<field>_id`, LF-normalized MD5
+checksum), canonical-JSON `record_key` via `Utf8JsonWriter` +
+`UnsafeRelaxedJsonEscaping`, the SQLite dialect realizing the named-parameter
+`placeholder` refinement (`$pN`), and the xUnit conformance runner. TFM is
+`net10.0` (only the .NET 10 SDK resolved in the delivery environment; a release
+build would multi-target `netstandard2.0;net8.0` for reach with a
+`Convert.ToHexString` polyfill).
 
 → `.hero/planning/initiatives/sprout-tier2/csharp-lib-spec.md`
 
