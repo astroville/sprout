@@ -7,4 +7,8 @@ gemspec
 # Soft dependencies exercised by the test matrix (not gemspec runtime deps).
 group :development, :test do
   gem "json_schemer", require: false
+  # Native DB drivers for the live Postgres/MySQL conformance harnesses. Required
+  # lazily by their adapters; the engine core stays driver-agnostic.
+  gem "pg", "~> 1.5", require: false
+  gem "mysql2", "~> 0.5", require: false
 end

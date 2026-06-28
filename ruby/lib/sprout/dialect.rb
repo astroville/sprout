@@ -112,22 +112,26 @@ module Sprout
         ParamStyle::POSITIONAL_NUMBERED
       end
 
+      # The Postgres-typed DDL, matching the certified Go Tier-1 spelling: BIGINT
+      # GENERATED ALWAYS AS IDENTITY, TIMESTAMP DEFAULT CURRENT_TIMESTAMP, and only
+      # record_key carries the §11 width-1024 cap. file_name (the PK) is VARCHAR(255)
+      # so it never approaches the index-key-length ceiling.
       def metadata_ddl
         [
           <<~SQL.strip,
             CREATE TABLE IF NOT EXISTS sprout_checksum (
-                file_name VARCHAR(1024) PRIMARY KEY,
-                checksum VARCHAR(1024) NOT NULL,
+                file_name VARCHAR(255) PRIMARY KEY,
+                checksum VARCHAR(32) NOT NULL,
                 applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
           SQL
           <<~SQL.strip
             CREATE TABLE IF NOT EXISTS sprout_history (
                 id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-                file_name VARCHAR(1024) NOT NULL,
-                table_name VARCHAR(1024) NOT NULL,
+                file_name VARCHAR(255) NOT NULL,
+                table_name VARCHAR(255) NOT NULL,
                 record_key VARCHAR(1024) NOT NULL,
-                action VARCHAR(64) NOT NULL,
+                action VARCHAR(32) NOT NULL,
                 applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
           SQL
@@ -154,22 +158,27 @@ module Sprout
         ParamStyle::POSITIONAL_ANONYMOUS
       end
 
+      # The MySQL-typed DDL, matching the certified Go Tier-1 spelling: BIGINT
+      # AUTO_INCREMENT, DATETIME (not bare TIMESTAMP — avoids the implicit ON UPDATE
+      # trap), and only record_key carries the §11 width-1024 cap. file_name (the PK)
+      # is VARCHAR(255): a VARCHAR(1024) PK exceeds MySQL's utf8mb4 index-key-length
+      # ceiling (3072 bytes), so the wide width stays on the non-indexed record_key.
       def metadata_ddl
         [
           <<~SQL.strip,
             CREATE TABLE IF NOT EXISTS sprout_checksum (
-                file_name VARCHAR(1024) PRIMARY KEY,
-                checksum VARCHAR(1024) NOT NULL,
-                applied_at DATETIME DEFAULT CURRENT_TIMESTAMP
+                file_name VARCHAR(255) PRIMARY KEY,
+                checksum VARCHAR(32) NOT NULL,
+                applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
           SQL
           <<~SQL.strip
             CREATE TABLE IF NOT EXISTS sprout_history (
                 id BIGINT AUTO_INCREMENT PRIMARY KEY,
-                file_name VARCHAR(1024) NOT NULL,
-                table_name VARCHAR(1024) NOT NULL,
+                file_name VARCHAR(255) NOT NULL,
+                table_name VARCHAR(255) NOT NULL,
                 record_key VARCHAR(1024) NOT NULL,
-                action VARCHAR(64) NOT NULL,
+                action VARCHAR(32) NOT NULL,
                 applied_at DATETIME DEFAULT CURRENT_TIMESTAMP
             )
           SQL

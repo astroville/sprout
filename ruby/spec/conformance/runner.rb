@@ -3,10 +3,10 @@
 require "set"
 require "yaml"
 require "bigdecimal"
-require "sqlite3"
 
 require "sprout"
-require "sprout/db/sqlite3_adapter"
+
+require_relative "backends"
 
 module Conformance
   # CONFORMANCE_DIR is the shared, language-neutral corpus (/conformance) consumed
@@ -24,35 +24,40 @@ module Conformance
 
   # Runner drives one case directory end-to-end per RUNNER.md and raises a
   # descriptive error (naming the diverged surface) on any mismatch.
+  #
+  # It is backend-agnostic: a Backend (SQLite / Postgres / MySQL) supplies a fresh
+  # per-case schema, a Sprout adapter, raw SELECT/exec for the comparator, and the
+  # dialect's identifier quoting. The four-surface diff and idempotency logic below
+  # are identical across backends — the §6 value comparator is shared verbatim, which
+  # is the whole point of running the SAME expected.yaml against every dialect.
   class Runner
-    def initialize(case_dir)
+    def initialize(case_dir, backend)
       @case_dir = case_dir
+      @backend = backend
       @name = File.basename(case_dir)
       @expected = YAML.safe_load_file(File.join(case_dir, "expected.yaml"), permitted_classes: [])
     end
 
     attr_reader :name
 
-    # run executes the full per-case procedure: fresh DB, preload, first apply +
+    # run executes the full per-case procedure: fresh schema, preload, first apply +
     # four-surface diff, second apply (idempotency). Raises on any failure.
     def run
-      db = SQLite3::Database.new(":memory:")
-      db.results_as_hash = true
-      db.execute_batch(File.read(SCHEMA_SQL, encoding: "UTF-8"))
+      @backend.reset_schema
 
-      preload(db)
+      preload
 
-      first = apply(db, force: false)
+      first = apply(force: false)
       assert_outcomes(first, @expected["outcomes"])
-      assert_tables(db, @expected["tables"])
-      assert_checksum(db, @expected["checksum"])
-      assert_history(db, @expected["history"])
+      assert_tables(@expected["tables"])
+      assert_checksum(@expected["checksum"])
+      assert_history(@expected["history"])
 
-      snapshot = capture_state(db)
-      second_apply(db, first)
-      assert_state_unchanged(db, snapshot)
+      snapshot = capture_state
+      second_apply(first)
+      assert_state_unchanged(snapshot)
     ensure
-      db&.close
+      @backend.close
     end
 
     private
@@ -65,10 +70,10 @@ module Conformance
     # legitimately re-runs on the second apply and fails again. The binding
     # invariant for such a file is "no net state change" (assert_state_unchanged),
     # not checksum-skip — so we only require skip for files that first succeeded.
-    def second_apply(db, first)
+    def second_apply(first)
       mode = @expected["second_apply"] || "checksum"
       if mode == "entries"
-        result = apply(db, force: true)
+        result = apply(force: true)
         result.files.each do |fr|
           fr.entries.each do |e|
             unless e.outcome == Sprout::Outcome::SKIPPED
@@ -79,7 +84,7 @@ module Conformance
         end
       else
         succeeded = first.files.select(&:success).map(&:name).to_set
-        result = apply(db, force: false)
+        result = apply(force: false)
         result.files.each do |fr|
           next unless succeeded.include?(fr.name)
           unless fr.skipped
@@ -90,13 +95,14 @@ module Conformance
       end
     end
 
-    def apply(db, force:)
+    def apply(force:)
       content = read_seed_content
-      adapter = Sprout::DB::SQLite3Adapter.new(db)
+      conn = @backend.connection
+      adapter = @backend.adapter
       if force
-        Sprout.force_apply(db, content: content, adapter: adapter)
+        Sprout.force_apply(conn, content: content, adapter: adapter)
       else
-        Sprout.apply(db, content: content, adapter: adapter)
+        Sprout.apply(conn, content: content, adapter: adapter)
       end
     end
 
@@ -113,29 +119,32 @@ module Conformance
 
     # preload INSERTs the expected.yaml `preload:` rows directly, bypassing the
     # engine (RUNNER.md §3.2). A DECIMAL preload value written as a scale-preserving
-    # string is inserted as a numeric SQL literal so case 13 is not decided by
-    # SQLite storage accident.
-    def preload(db)
+    # string is inserted as a numeric literal so case 13 is not decided by storage
+    # accident; the backend's bind handling keeps it exact on each dialect.
+    def preload
       preload = @expected["preload"]
       return unless preload
 
       preload.each do |table, rows|
         rows.each do |row|
           cols = row.keys
-          quoted = cols.map { |c| %("#{c}") }.join(", ")
-          placeholders = (["?"] * cols.size).join(", ")
+          quoted = cols.map { |c| @backend.quote(c.downcase) }.join(", ")
+          placeholders = cols.each_index.map { |i| @backend.placeholder(i + 1) }.join(", ")
           binds = cols.map { |c| preload_bind(row[c]) }
-          db.execute("INSERT INTO \"#{table}\" (#{quoted}) VALUES (#{placeholders})", binds)
+          @backend.exec_raw(
+            "INSERT INTO #{@backend.quote(table.downcase)} (#{quoted}) VALUES (#{placeholders})",
+            binds
+          )
         end
       end
     end
 
     # preload_bind coerces a manifest preload value into the SQL bind. A
-    # scale-preserving decimal string ("1300.00") is inserted as a numeric literal
-    # (BigDecimal -> Float) so the column stores a number, not text.
+    # scale-preserving decimal string ("1300.00") is bound as a BigDecimal so each
+    # backend's bind path stores it as an exact numeric, not text.
     def preload_bind(value)
       if value.is_a?(String) && numeric_string?(value)
-        BigDecimal(value).to_f
+        BigDecimal(value)
       else
         value
       end
@@ -162,15 +171,15 @@ module Conformance
       end
     end
 
-    def assert_tables(db, expected)
+    def assert_tables(expected)
       (expected || {}).each do |table, exp_rows|
-        db_rows = db.execute("SELECT * FROM \"#{table}\"")
+        db_rows = @backend.query_raw("SELECT * FROM #{@backend.quote(table.downcase)}")
         match_rows(table, "tables", exp_rows, db_rows)
       end
     end
 
-    def assert_checksum(db, expected)
-      rows = db.execute("SELECT file_name, checksum FROM sprout_checksum")
+    def assert_checksum(expected)
+      rows = @backend.query_raw("SELECT file_name, checksum FROM sprout_checksum")
       by_name = rows.each_with_object({}) { |r, acc| acc[r["file_name"]] = r["checksum"] }
       (expected || []).each do |exp|
         fn = exp["file_name"]
@@ -193,8 +202,8 @@ module Conformance
       end
     end
 
-    def assert_history(db, expected)
-      db_rows = db.execute("SELECT file_name, table_name, record_key, action FROM sprout_history")
+    def assert_history(expected)
+      db_rows = @backend.query_raw("SELECT file_name, table_name, record_key, action FROM sprout_history")
       exp_rows = expected || []
       if db_rows.size != exp_rows.size
         raise "[#{@name}] history: expected #{exp_rows.size} rows, got #{db_rows.size} " \
@@ -223,25 +232,40 @@ module Conformance
       end
 
       asserted_cols = exp_rows.flat_map(&:keys).uniq
+      # DB rows are looked up by the manifest's column name case-INSENSITIVELY: the
+      # frozen corpus asserts `userName`, but the Postgres/MySQL schema variants
+      # declare that column lowercase `username` (the §7 fold-to-lowercase intent),
+      # so the driver returns the key as `username`. Folding both to lowercase lets
+      # the SAME expected.yaml diff against every dialect.
+      db_rows = db_rows.map { |r| downcase_row_keys(r) }
       # Only columns the manifest pins to a concrete value (never "$auto") can drive
       # a stable cross-side sort: "$auto" is a constant on the manifest side but a
       # distinct rowid on the DB side, so including it would misalign the two sorts.
       sort_cols = asserted_cols.reject do |c|
         exp_rows.any? { |r| r[c] == "$auto" }
       end
-      canon = lambda do |row|
+      exp_canon = lambda do |row|
         sort_cols.map { |c| canonical_sort_value(row[c]) }
       end
-      exp_sorted = exp_rows.sort_by { |r| canon.call(r) }
-      db_sorted = db_rows.sort_by { |r| canon.call(r) }
+      db_canon = lambda do |row|
+        sort_cols.map { |c| canonical_sort_value(row[c.downcase]) }
+      end
+      exp_sorted = exp_rows.sort_by { |r| exp_canon.call(r) }
+      db_sorted = db_rows.sort_by { |r| db_canon.call(r) }
 
       auto_seen = Hash.new { |h, k| h[k] = [] }
       exp_sorted.each_with_index do |exp, i|
         got = db_sorted[i]
         exp.each do |col, want|
-          assert_value(table, surface, col, want, got[col], auto_seen)
+          assert_value(table, surface, col, want, got[col.downcase], auto_seen)
         end
       end
+    end
+
+    # downcase_row_keys folds a DB row hash's string keys to lowercase so the
+    # comparator can look columns up by the manifest's (possibly mixed-case) name.
+    def downcase_row_keys(row)
+      row.each_with_object({}) { |(k, v), acc| acc[k.is_a?(String) ? k.downcase : k] = v }
     end
 
     def assert_value(table, surface, col, want, got, auto_seen)
@@ -277,16 +301,16 @@ module Conformance
 
     # --- idempotency state snapshot ---
 
-    def capture_state(db)
+    def capture_state
       {
-        tables: target_tables.each_with_object({}) { |t, acc| acc[t] = db.execute("SELECT * FROM \"#{t}\"") },
-        checksum: db.execute("SELECT file_name, checksum FROM sprout_checksum ORDER BY file_name"),
-        history: db.execute("SELECT file_name, table_name, record_key, action FROM sprout_history ORDER BY id")
+        tables: target_tables.each_with_object({}) { |t, acc| acc[t] = @backend.query_raw("SELECT * FROM #{@backend.quote(t.downcase)}") },
+        checksum: @backend.query_raw("SELECT file_name, checksum FROM sprout_checksum ORDER BY file_name"),
+        history: @backend.query_raw("SELECT file_name, table_name, record_key, action FROM sprout_history ORDER BY id")
       }
     end
 
-    def assert_state_unchanged(db, snapshot)
-      after = capture_state(db)
+    def assert_state_unchanged(snapshot)
+      after = capture_state
       if after[:history].size != snapshot[:history].size
         raise "[#{@name}] idempotency: sprout_history grew from #{snapshot[:history].size} to #{after[:history].size}"
       end

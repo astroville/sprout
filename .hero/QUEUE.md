@@ -6,7 +6,7 @@
 
 # Hero Ready Queue
 
-_Generated: 2026-06-28T19:34:35Z · 7 ready specs_
+_Generated: 2026-06-28T19:35:21Z · 7 ready specs_
 
 ## java-behavior-catalog — Java Sprout Engine — Normative Behavior Catalog
 _knowledge · active · horizon: now_
