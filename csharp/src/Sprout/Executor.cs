@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.Common;
+using System.Globalization;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -489,6 +490,23 @@ internal sealed class Executor
     /// a decimal hints <see cref="DbType.Decimal"/> with scale unspecified so the
     /// column's declared scale governs storage (csharp-lib-spec — bind side).
     /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <b>Numeric-string coercion (driver-layer, dialect-seam §3).</b> The YAML loader
+    /// surfaces every scalar as a <see cref="string"/> (e.g. <c>price: 1299.99</c> →
+    /// <c>"1299.99"</c>, an FK-resolved id → <c>"1"</c>). On a dynamically-typed
+    /// (SQLite) or lenient (MySQL) backend a text parameter coerces into a numeric
+    /// column transparently. PostgreSQL is strict: Npgsql sends a CLR string as
+    /// <c>text</c>, and Postgres refuses <c>text → numeric/bigint</c> in a VALUES
+    /// expression. So a numeric-looking string is bound as its canonical numeric CLR
+    /// type — exact <see cref="decimal"/> for fractional/large values, <see cref="long"/>
+    /// for integers — which every provider sends as a numeric type the column accepts.
+    /// This is value-preserving: change detection (<see cref="ValueEquality"/>) is
+    /// value-based, and it mirrors the Go engine, whose yaml.v3 hands native numerics to
+    /// the same bind path. Non-numeric strings (codes like <c>laptop-1</c>, identity
+    /// keys like <c>acme</c>) pass through unchanged as <c>text</c>.
+    /// </para>
+    /// </remarks>
     private static void BindValue(IDataParameter parameter, object? value)
     {
         if (value is null || value is DBNull)
@@ -496,11 +514,47 @@ internal sealed class Executor
             parameter.Value = DBNull.Value;
             return;
         }
+        if (value is string s && TryCoerceNumericString(s, out var numeric))
+        {
+            value = numeric;
+        }
         if (value is decimal)
         {
             parameter.DbType = DbType.Decimal;
         }
         parameter.Value = value;
+    }
+
+    /// <summary>
+    /// Coerce a numeric-looking seed string into its canonical numeric CLR type so a
+    /// strict provider (Npgsql) sends a numeric parameter, not <c>text</c>. An integer
+    /// that fits <see cref="long"/> binds as <see cref="long"/>; anything else with a
+    /// decimal point / exponent binds as <see cref="decimal"/>. Returns false for any
+    /// string that is not a self-contained number (left as <c>text</c>).
+    /// </summary>
+    private static bool TryCoerceNumericString(string s, out object numeric)
+    {
+        numeric = s;
+        var t = s.Trim();
+        if (t.Length == 0)
+        {
+            return false;
+        }
+        // An integer with no fractional/exponent part binds as long so it lands in a
+        // BIGINT/INTEGER column (e.g. an FK-resolved id, sort_order).
+        if (long.TryParse(t, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var l))
+        {
+            numeric = l;
+            return true;
+        }
+        // Fractional or exponent-bearing numbers bind as exact decimal (no binary-float
+        // artifacts); scale is governed by the column.
+        if (decimal.TryParse(t, NumberStyles.Number | NumberStyles.AllowExponent, CultureInfo.InvariantCulture, out var d))
+        {
+            numeric = d;
+            return true;
+        }
+        return false;
     }
 
     private static async Task<DbDataReader> ExecuteReaderAsync(IDbCommand command, CancellationToken ct)
