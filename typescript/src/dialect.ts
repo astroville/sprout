@@ -70,3 +70,102 @@ export class SqliteDialect implements Dialect {
     ];
   }
 }
+
+/**
+ * PostgreSQL dialect (dialect-seam §7.1, mirroring the Go PostgresDialect). An
+ * additive implementation of the same Dialect interface — no signature change.
+ *
+ *   - quote: ANSI double-quote with "" doubling (identical rule to SQLite).
+ *   - placeholder: positional-NUMBERED "$N" (1-based). node-postgres binds
+ *     $1..$N positionally to params[0..N-1], so the rendered index MUST equal
+ *     the 1-based ordinal of the value in the args array (the engine guarantees
+ *     this via its ordered-param walk).
+ *   - metadataDdl: BIGINT GENERATED ALWAYS AS IDENTITY, TIMESTAMPTZ applied_at,
+ *     record_key VARCHAR(1024).
+ */
+export class PostgresDialect implements Dialect {
+  name(): string {
+    return 'postgres';
+  }
+
+  /** ANSI double-quote with an embedded `"` doubled — identical to SQLite. */
+  quote(identifier: string): string {
+    return '"' + identifier.replace(/"/g, '""') + '"';
+  }
+
+  /** "$N" for the 1-based index — Postgres positional-numbered binds. */
+  placeholder(index: number): string {
+    return '$' + index;
+  }
+
+  paramStyle(): ParamStyle {
+    return 'POSITIONAL_NUMBERED';
+  }
+
+  metadataDdl(): string[] {
+    return [
+      `CREATE TABLE IF NOT EXISTS sprout_checksum (
+    file_name VARCHAR(255) PRIMARY KEY,
+    checksum VARCHAR(32) NOT NULL,
+    applied_at TIMESTAMPTZ DEFAULT now()
+)`,
+      `CREATE TABLE IF NOT EXISTS sprout_history (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    file_name VARCHAR(255) NOT NULL,
+    table_name VARCHAR(255) NOT NULL,
+    record_key VARCHAR(1024) NOT NULL,
+    action VARCHAR(32) NOT NULL,
+    applied_at TIMESTAMPTZ DEFAULT now()
+)`,
+    ];
+  }
+}
+
+/**
+ * MySQL dialect (dialect-seam §7.2, mirroring the Go MySQLDialect). Additive
+ * implementation of the same Dialect interface.
+ *
+ *   - quote: backtick with backtick-doubling escape — the ONLY target dialect
+ *     needing a non-`"` quote char, exactly the divergence the seam isolates.
+ *   - placeholder: positional-ANONYMOUS "?" (index ignored); mysql2 uses "?".
+ *   - metadataDdl: BIGINT AUTO_INCREMENT, DATETIME applied_at on sprout_history
+ *     (avoids the bare-TIMESTAMP implicit ON UPDATE trap), record_key
+ *     VARCHAR(1024) (plain text, NOT a JSON column).
+ */
+export class MySqlDialect implements Dialect {
+  name(): string {
+    return 'mysql';
+  }
+
+  /** Backtick with an embedded backtick doubled. */
+  quote(identifier: string): string {
+    return '`' + identifier.replace(/`/g, '``') + '`';
+  }
+
+  /** "?" for every index — MySQL uses positional-anonymous binds. */
+  placeholder(_index: number): string {
+    return '?';
+  }
+
+  paramStyle(): ParamStyle {
+    return 'POSITIONAL_ANONYMOUS';
+  }
+
+  metadataDdl(): string[] {
+    return [
+      `CREATE TABLE IF NOT EXISTS sprout_checksum (
+    file_name VARCHAR(255) PRIMARY KEY,
+    checksum VARCHAR(32) NOT NULL,
+    applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+)`,
+      `CREATE TABLE IF NOT EXISTS sprout_history (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    file_name VARCHAR(255) NOT NULL,
+    table_name VARCHAR(255) NOT NULL,
+    record_key VARCHAR(1024) NOT NULL,
+    action VARCHAR(32) NOT NULL,
+    applied_at DATETIME DEFAULT CURRENT_TIMESTAMP
+)`,
+    ];
+  }
+}

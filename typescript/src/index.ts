@@ -3,7 +3,9 @@
 
 export { apply } from './apply.js';
 export { sqliteAdapter } from './adapters/sqlite.js';
-export { SqliteDialect } from './dialect.js';
+export { postgresAdapter } from './adapters/postgres.js';
+export { mysqlAdapter, MYSQL_PRECISION_OPTIONS } from './adapters/mysql.js';
+export { SqliteDialect, PostgresDialect, MySqlDialect } from './dialect.js';
 export { SproutNumber } from './sprout-number.js';
 
 export type { Dialect, ParamStyle } from './dialect.js';

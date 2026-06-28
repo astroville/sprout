@@ -40,15 +40,24 @@
     "pg": ">=8"
   },
   "peerDependenciesMeta": {
-    "better-sqlite3": { "optional": true },
-    "mysql2": { "optional": true },
-    "pg": { "optional": true }
+    "better-sqlite3": {
+      "optional": true
+    },
+    "mysql2": {
+      "optional": true
+    },
+    "pg": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.11",
     "@types/js-yaml": "^4.0.9",
     "@types/node": "^20.14.0",
+    "@types/pg": "^8.20.0",
     "better-sqlite3": "^12.11.1",
+    "mysql2": "^3.22.5",
+    "pg": "^8.22.0",
     "tsup": "^8.2.4",
     "typescript": "^5.5.4",
     "vitest": "^2.0.5"
