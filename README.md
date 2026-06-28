@@ -13,10 +13,10 @@ conformance/   Shared fixtures + expected state every engine runs identically
 java/          Reference engine (JDBC) — SQLite + Postgres + MySQL
 go/            Go engine + `sprout` CLI — SQLite + Postgres + MySQL
 rust/          Rust engine — SQLite + Postgres + MySQL
-python/        Python engine (DB-API) — SQLite
-typescript/    TypeScript/Node engine — SQLite
-ruby/          Ruby engine — SQLite
-csharp/        C#/.NET engine (ADO.NET) — SQLite
+python/        Python engine (DB-API) — SQLite + Postgres + MySQL
+typescript/    TypeScript/Node engine — SQLite + Postgres + MySQL
+ruby/          Ruby engine — SQLite + Postgres + MySQL
+csharp/        C#/.NET engine (ADO.NET) — SQLite + Postgres + MySQL
 groovy/        Groovy convenience layer over the Java engine (JVM)
 kotlin/        Kotlin ergonomics layer over the Java engine (JVM)
 .hero/         Hero spec-driven planning workspace
@@ -33,10 +33,10 @@ kotlin/        Kotlin ergonomics layer over the Java engine (JVM)
 ## Engines
 
 `/java` is the reference engine and certifies the conformance suite first; every
-other engine mirrors its behavior and passes the same 18-case suite. The Tier-1
-engines (Java, Go, Rust) are certified against SQLite, Postgres, and MySQL; the
-Tier-2 engines (Python, TypeScript, Ruby, C#) are certified against SQLite, with
-Postgres/MySQL dialects an additive follow-on behind the same dialect seam.
+other engine mirrors its behavior and passes the same 18-case suite. All seven
+engines — Java, Go, Rust, Python, TypeScript, Ruby, C# — are certified against
+SQLite, Postgres, and MySQL, each routing every placeholder and identifier
+through the same dialect seam.
 `/groovy` and `/kotlin` are not separate engines — they are thin idiomatic JVM
 layers that call the Java engine directly and inherit its certification.
 

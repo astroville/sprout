@@ -1,6 +1,6 @@
 # Project Snapshot — sprout
 
-_Last refreshed: 2026-06-28T19:27:57Z · projected from 24 source nodes_
+_Last refreshed: 2026-06-28T19:38:52Z · projected from 24 source nodes_
 
 ## Surfaces
 
@@ -26,7 +26,7 @@ _Nothing recent._
 
 ## Next up across surfaces
 
-1. **(unassigned)** — `tier2-pg-mysql` (—, planning)
+_None._
 
 ## Open risks & blockers
 
