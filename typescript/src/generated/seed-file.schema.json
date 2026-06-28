@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sprout.dev/spec/seed-file.schema.json",
+  "title": "Sprout seed file",
+  "description": "STRUCTURAL schema for a single Sprout seed file parsed to JSON. Validates shape only (keys, types, required-ness, allowed value forms) per /spec/format.md §3-§4. It does NOT validate semantic rules - FK resolvability, 'key fields must appear in data', numeric/decimal equality, case-folding, or ordering - which are engine-level checks. Schema-valid does NOT mean semantically valid.",
+  "type": "object",
+  "required": ["seed"],
+  "properties": {
+    "dependsOn": {
+      "description": "Optional list of seed-file names (extension-stripped) this file depends on. format.md §3/§13. Cycle detection and 'target must exist' are engine checks, not schema checks.",
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "seed": {
+      "description": "Required map of table-name -> array of entries. Table order is significant (document order) but JSON object key order is not expressible in JSON-Schema; ordering is an engine concern (format.md §13).",
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": { "$ref": "#/$defs/entry" }
+      }
+    }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "scalar": {
+      "description": "A leaf value: string, number, boolean, or null.",
+      "type": ["string", "number", "boolean", "null"]
+    },
+    "scalarMap": {
+      "description": "An object whose values are all scalars. Used for FK directives (format.md §8) and for match (format.md §4/§5).",
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/scalar" }
+    },
+    "key": {
+      "description": "Identity columns sourced from data (upsert/create). A single column name or an ordered list of column names. Key-list non-emptiness and 'each key field present in data' are ENGINE checks, not schema checks (format.md §4).",
+      "oneOf": [
+        { "type": "string" },
+        { "type": "array", "items": { "type": "string" } }
+      ]
+    },
+    "dataValue": {
+      "description": "A value inside data. Either a scalar, OR an FK directive: a nested map whose values are all scalars (format.md §8). One level of nesting only - the engine treats a map value as an FK lookup and forbids non-scalar FK criteria. Arrays and objects-of-objects are rejected structurally.",
+      "oneOf": [
+        { "$ref": "#/$defs/scalar" },
+        { "$ref": "#/$defs/scalarMap" }
+      ]
+    },
+    "entry": {
+      "description": "One seed entry. action defaults to 'upsert' (format.md §4). data is required for upsert/create (enforced below). match is consumed only by delete/ensure_absent and is always optional.",
+      "type": "object",
+      "properties": {
+        "key": { "$ref": "#/$defs/key" },
+        "action": {
+          "description": "Canonical lowercase action. The engine matches action case-insensitively, so 'Upsert'/'DELETE' are valid at runtime but are NOT listed here - JSON-Schema enums are case-sensitive. Validate canonical (lowercase) form; normalize to lowercase before schema validation if pre-validating mixed-case files. ensure_absent is an alias of delete.",
+          "type": "string",
+          "enum": ["upsert", "create", "delete", "ensure_absent"]
+        },
+        "data": {
+          "description": "Column-to-value map. A scalar value is written directly; a map value is an FK directive (format.md §8).",
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/dataValue" }
+        },
+        "match": {
+          "description": "Identity columns for delete (format.md §5). Object of scalars. Optional for all actions; an empty/absent match on delete is a valid no-op (SKIPPED), so it is never required.",
+          "$ref": "#/$defs/scalarMap"
+        }
+      },
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "description": "data is required unless the action is a delete-form. Default action is upsert, so an entry with no action also requires data.",
+          "if": {
+            "not": {
+              "properties": {
+                "action": { "enum": ["delete", "ensure_absent"] }
+              },
+              "required": ["action"]
+            }
+          },
+          "then": { "required": ["data"] }
+        }
+      ]
+    }
+  }
+}

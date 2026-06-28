@@ -1,0 +1,56 @@
+{
+  "name": "@sprout/seed",
+  "version": "0.1.0",
+  "description": "Native TypeScript/Node implementation of the Sprout YAML database-seeding engine. Caller-owns-the-connection apply() over a driver adapter, with precision-safe decimal value-equality.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/esm/index.js",
+      "require": "./dist/cjs/index.js"
+    }
+  },
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/types/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "sync-schema": "node scripts/sync-schema.mjs",
+    "prebuild": "npm run sync-schema",
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "pretest": "npm run sync-schema",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "ajv": "^8.17.1",
+    "decimal.js": "^10.4.3",
+    "js-yaml": "^4.1.0"
+  },
+  "peerDependencies": {
+    "better-sqlite3": ">=9",
+    "mysql2": ">=3",
+    "pg": ">=8"
+  },
+  "peerDependenciesMeta": {
+    "better-sqlite3": { "optional": true },
+    "mysql2": { "optional": true },
+    "pg": { "optional": true }
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.11",
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^20.14.0",
+    "better-sqlite3": "^12.11.1",
+    "tsup": "^8.2.4",
+    "typescript": "^5.5.4",
+    "vitest": "^2.0.5"
+  }
+}

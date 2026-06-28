@@ -2,7 +2,7 @@
 title: "TS/Node port — design-only spec"
 slug: ts-lib-spec
 type: feature
-status: planning
+status: done
 size: large
 parent: sprout-tier2
 depends-on: [spec-format-doc, seed-json-schema, conformance-suite]
@@ -10,11 +10,38 @@ tags: [typescript, node, design-only, port-spec]
 ---
 # TS/Node port — design-only spec
 
-> **DESIGN-ONLY.** This spec designs the TypeScript/Node port of the Sprout
-> engine. It produces **no implementation** — the deliverable is a spec precise
-> enough that a later `/deliver` pass can build a conforming `@sprout/seed`
-> package without re-deciding any design question. **Delivery is deferred
-> (Tier 2).**
+> **DELIVERED.** This spec designed the TypeScript/Node port; the design has now
+> been implemented as a working `@sprout/seed` package under `/typescript`. All
+> 18 conformance cases pass against in-memory `better-sqlite3` (plus 14 unit
+> tests; 32/32 green) and the package builds dual ESM+CJS with `.d.ts` types. No
+> design question was re-decided during delivery.
+
+## Delivered files
+
+- `typescript/package.json`, `tsconfig.json`, `tsup.config.ts`, `vitest.config.ts`,
+  `.gitignore`, `README.md` — `@sprout/seed` package scaffold (dual ESM+CJS, Node
+  ≥18, peer-dep drivers, deps `js-yaml`/`ajv`/`decimal.js`).
+- `typescript/src/value-equality.ts` — §6 numeric value-equality via `decimal.js`
+  (the headline numeric-precision rule).
+- `typescript/src/sprout-number.ts` — exact raw-text carriage for numeric scalars
+  (parser-boundary precision preservation).
+- `typescript/src/yaml-schema.ts` — `js-yaml` schema reading numeric scalars as
+  `SproutNumber`.
+- `typescript/src/loader.ts` — manifest, LF-normalized MD5 checksum, parse,
+  dependsOn topo-sort.
+- `typescript/src/schema-validate.ts` + `src/generated/seed-file.schema.json` —
+  ajv 2020-12 structural pre-validation (schema vendored from `/spec`).
+- `typescript/src/executor.ts` — three actions + five outcomes, FK resolution,
+  case-folding, change detection, partial-update, history.
+- `typescript/src/dialect.ts` — dialect seam + SQLite impl.
+- `typescript/src/adapter.ts`, `src/adapters/sqlite.ts` — async `DatabaseAdapter`
+  + `better-sqlite3` adapter (sync wrapped).
+- `typescript/src/apply.ts` — `apply()` entry point + per-file transaction driver.
+- `typescript/src/ordered-map.ts`, `record-key.ts`, `errors.ts`, `types.ts`,
+  `index.ts` — ordering carrier, canonical-JSON record_key, errors, public types.
+- `typescript/test/conformance.test.ts` — Node conformance runner (18 cases).
+- `typescript/test/value-equality.test.ts`, `test/record-key.test.ts` — unit tests.
+- `typescript/scripts/sync-schema.mjs` — copies `/spec` schema into the package.
 
 ## Summary
 
@@ -82,15 +109,16 @@ The TypeScript/Node port of the Sprout seed engine — an in-process
 `better-sqlite3`/`pg`/`mysql2` behind a driver adapter, and implements the
 corrected `format.md` semantics. **Design-only; delivery deferred (Tier 2).**
 
-**Status:** planning — design complete in this spec; no code. Headline decision
-is the numeric-precision rule (decimal-as-string + `bigint`, never `number` for
-value-equality).
+**Status:** done — delivered as a working `@sprout/seed` package under
+`/typescript`. All 18 conformance cases pass against in-memory `better-sqlite3`
+plus 14 unit tests (32/32 green); package builds dual ESM+CJS with `.d.ts` types.
+The headline numeric-precision rule is implemented via `decimal.js` over a
+`SproutNumber` raw-text carriage + `bigint`, never `number` for value-equality.
 
-**Pick up at:** `/deliver ts-lib-spec` — scaffold the `@sprout/seed` npm package
-(ESM+CJS, ajv + js-yaml deps), then build the **value-equality module first**
-(`src/value-equality.ts`) from §"The numeric-precision rule" and unit-test it
-against the §6 table before wiring the engine. The driver adapter and async
-`apply()` come next.
+**Picked up by:** `/deliver ts-lib-spec` — scaffolded the package, built the
+value-equality module first (`src/value-equality.ts`) and unit-tested it against
+the §6 table, then wired the async `apply()` over a `DatabaseAdapter` with a
+`better-sqlite3` adapter and the conformance harness. See `typescript/README.md`.
 
 → `.hero/planning/initiatives/sprout-tier2/ts-lib-spec.md`
 
