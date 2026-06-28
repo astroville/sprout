@@ -10,6 +10,61 @@ tags: [dialect, postgres, mysql, paramstyle, integration-tests, conformance]
 ---
 # Postgres + MySQL dialects across Java, Go, Rust
 
+> **Delivered (Go + Postgres + MySQL) — 2026-06-28.** The Go slice of this epic is
+> implemented and certified against **both** a real local **Postgres 17.10** and a
+> real local **MySQL 8.0.46**. Remaining: Java (`java-pg-mysql`) and Rust
+> (`rust-pg-mysql`) children. Epic status stays `planning` (multi-language).
+>
+> **Landed:**
+> - `go/dialect_pg_mysql.go` — `PostgresDialect` (ANSI `"` quote + `""` escape, `$N`
+>   positional-numbered placeholder, `BIGINT GENERATED ALWAYS AS IDENTITY` +
+>   `TIMESTAMPTZ` + `record_key VARCHAR(1024)` metadata DDL) and `MySQLDialect`
+>   (backtick quote + backtick-doubling, `?` placeholder, `BIGINT AUTO_INCREMENT` +
+>   `DATETIME`/`TIMESTAMP` + `VARCHAR(1024)` non-JSON `record_key` DDL). Both are
+>   additive impls of the unchanged Go `Dialect` interface.
+> - `go/executor.go` — routed the previously hardcoded `?` placeholders in
+>   `writeHistory` / `upsertChecksum` / `storedChecksum` through `dialect.Placeholder`
+>   so every bind renders in the dialect's paramstyle (`$N` on Postgres). No engine
+>   call-site logic changed beyond placeholder rendering.
+> - `conformance/schema.postgres.sql`, `conformance/schema.mysql.sql` — shared,
+>   additive per-dialect schema variants (SQLite `schema.sql` and all `expected.yaml`
+>   manifests untouched). Note: the case-12 `account` username column is created
+>   **unquoted lowercase `username`** in both variants — Postgres is case-sensitive
+>   for quoted identifiers, so a quoted `"userName"` would NOT be reachable by the
+>   engine's folded lowercase `"username"` and would diverge from the frozen
+>   INSERTED expectation; the unquoted form is the faithful realization of "the
+>   folded name reaches this column" (which SQLite gets for free via
+>   case-insensitive matching). This corrects the epic's earlier
+>   quoted-mixed-case assumption.
+> - `go/conformance/postgres_test.go` — live Postgres harness (pgx `stdlib` driver,
+>   pure-Go) running all 18 cases over `PostgresDialect`, reusing the SQLite
+>   harness's comparator; guarded by `SPROUT_PG_DSN` (default
+>   `postgres://bwheeler@localhost:5432/sprout_conformance`) with a clean skip when
+>   unreachable. Includes a driver-probe test: pgx returns `NUMERIC(10,2)` as
+>   `string` and `BIGINT` as `int64`, both already normalized by the §6 comparator
+>   (`asDecimal`), so case 13 holds with no second comparator.
+> - `go/conformance/mysql_test.go` — live MySQL harness (go-sql-driver/mysql, pure-Go)
+>   running all 18 cases over `MySQLDialect`, reusing the same comparator and the
+>   shared dialect-aware helpers (`assertTablesD` / `snapshotTablesD` / `secondApplyD`);
+>   guarded by `SPROUT_MYSQL_DSN` (default `root@tcp(127.0.0.1:3306)/sprout_conformance`)
+>   with a clean skip when unreachable. Per-case reset drops the case tables +
+>   metadata tables (FK checks toggled off) and reloads `schema.mysql.sql` split on
+>   `;` (no `multiStatements` needed). Driver-probe: the connector returns
+>   `DECIMAL(10,2)` as `[]byte` and `BIGINT AUTO_INCREMENT` id as `int64`, both
+>   already normalized by the §6 comparator. `lower_case_table_names=2` on the local
+>   macOS server; the backtick-quoted reserved-word `` `order` `` / `` `select` ``
+>   table (case 15) and lowercase `username` column (case 12) both verified green.
+> - `go/dialect_test.go` — PG + MySQL dialect unit tests (DDL strings, quote/escape,
+>   placeholder, `$N` arg alignment).
+>
+> **Result:** `go test ./...` green — existing SQLite lib + 18/18 SQLite
+> conformance + 18/18 **live Postgres** + 18/18 **live MySQL** conformance + dialect
+> unit tests (54 conformance subtests total).
+>
+> **MySQL note:** the earlier broken local install was reinstalled and is now live;
+> the previously-deferred MySQL conformance is delivered and certified above. The
+> `MySQLDialect` is also covered by DDL/quote/placeholder unit tests.
+
 ## Summary
 
 Add Postgres and MySQL dialect implementations to every shipped Sprout engine

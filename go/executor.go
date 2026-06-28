@@ -402,8 +402,10 @@ func (e *executor) writeHistory(ctx context.Context, ex execer, fileName string,
 	if err != nil {
 		return fmt.Errorf("sprout: serialize record_key: %w", err)
 	}
-	_, err = ex.ExecContext(ctx,
-		"INSERT INTO sprout_history (file_name, table_name, record_key, action) VALUES (?, ?, ?, ?)",
+	d := e.dialect
+	insertHistory := "INSERT INTO sprout_history (file_name, table_name, record_key, action) VALUES (" +
+		d.Placeholder(1) + ", " + d.Placeholder(2) + ", " + d.Placeholder(3) + ", " + d.Placeholder(4) + ")"
+	_, err = ex.ExecContext(ctx, insertHistory,
 		fileName, entry.table, recordKey, strings.ToLower(res.Outcome.String()))
 	if err != nil {
 		return fmt.Errorf("sprout: record history: %w", err)
@@ -414,7 +416,8 @@ func (e *executor) writeHistory(ctx context.Context, ex execer, fileName string,
 // upsertChecksum writes (or updates) the sprout_checksum row for a fully-applied
 // file (format.md §12).
 func (e *executor) upsertChecksum(ctx context.Context, ex execer, fileName, sum string) error {
-	rows, err := ex.QueryContext(ctx, "SELECT 1 FROM sprout_checksum WHERE file_name = ?", fileName)
+	d := e.dialect
+	rows, err := ex.QueryContext(ctx, "SELECT 1 FROM sprout_checksum WHERE file_name = "+d.Placeholder(1), fileName)
 	if err != nil {
 		return fmt.Errorf("sprout: read checksum: %w", err)
 	}
@@ -425,11 +428,11 @@ func (e *executor) upsertChecksum(ctx context.Context, ex execer, fileName, sum 
 	}
 	if exists {
 		_, err = ex.ExecContext(ctx,
-			"UPDATE sprout_checksum SET checksum = ?, applied_at = CURRENT_TIMESTAMP WHERE file_name = ?",
+			"UPDATE sprout_checksum SET checksum = "+d.Placeholder(1)+", applied_at = CURRENT_TIMESTAMP WHERE file_name = "+d.Placeholder(2),
 			sum, fileName)
 	} else {
 		_, err = ex.ExecContext(ctx,
-			"INSERT INTO sprout_checksum (file_name, checksum) VALUES (?, ?)",
+			"INSERT INTO sprout_checksum (file_name, checksum) VALUES ("+d.Placeholder(1)+", "+d.Placeholder(2)+")",
 			fileName, sum)
 	}
 	if err != nil {
@@ -440,7 +443,7 @@ func (e *executor) upsertChecksum(ctx context.Context, ex execer, fileName, sum 
 
 // storedChecksum reads the committed checksum for fileName, or "" if absent.
 func (e *executor) storedChecksum(ctx context.Context, ex execer, fileName string) (string, bool, error) {
-	rows, err := ex.QueryContext(ctx, "SELECT checksum FROM sprout_checksum WHERE file_name = ?", fileName)
+	rows, err := ex.QueryContext(ctx, "SELECT checksum FROM sprout_checksum WHERE file_name = "+e.dialect.Placeholder(1), fileName)
 	if err != nil {
 		return "", false, fmt.Errorf("sprout: read checksum: %w", err)
 	}
