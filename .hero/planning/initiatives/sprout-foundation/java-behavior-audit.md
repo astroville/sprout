@@ -2,7 +2,7 @@
 title: "Java behavior audit — characterize the underspecified corners"
 slug: java-behavior-audit
 type: feature
-status: planning
+status: done
 size: large
 parent: sprout-foundation
 depends-on: [repo-restructure]

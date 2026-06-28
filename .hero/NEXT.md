@@ -5,7 +5,7 @@ Project shape: see [SNAPSHOT.md](.hero/SNAPSHOT.md).
 <!-- hero:managed-end -->
 
 ---
-updated: 2026-06-28T07:48:32Z
+updated: 2026-06-28T07:48:56Z
 repo: bdwheeler/sprout
 branch: sprout-polyglot
 ---

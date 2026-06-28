@@ -6,7 +6,7 @@
 
 # Hero Ready Queue
 
-_Generated: 2026-06-28T07:48:32Z · 7 ready specs_
+_Generated: 2026-06-28T07:48:56Z · 7 ready specs_
 
 ## sprout-polyglot — "Sprout Polyglot — Multi-Language, Multi-Database Seeding"
 _initiative · planning · horizon: now_
