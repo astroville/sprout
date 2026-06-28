@@ -2,7 +2,7 @@
 title: "Sprout Tier 1 — native ports that deliver now"
 slug: sprout-tier1
 type: initiative
-status: planning
+status: done
 size: x-large
 parent: sprout-polyglot
 tags: [tier1, go, rust, cli, port, dialect, conformance]

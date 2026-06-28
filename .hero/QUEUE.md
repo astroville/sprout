@@ -6,7 +6,7 @@
 
 # Hero Ready Queue
 
-_Generated: 2026-06-28T18:05:20Z · 7 ready specs_
+_Generated: 2026-06-28T18:05:52Z · 7 ready specs_
 
 ## sprout-tier3 — "Sprout Tier 3 — cheap JVM wrappers over the Java engine"
 _initiative · planning · horizon: now_
@@ -50,26 +50,6 @@ first (they prove the template), then `ruby-lib-spec` and `csharp-lib-spec`.
 
 ---
 
-## sprout-tier1 — "Sprout Tier 1 — native ports that deliver now"
-_initiative · planning · horizon: now_
-
-The deliver-now tier — native Go and Rust engines that behave byte-identically
-to Java, a cross-language CLI over the Go engine, then Postgres/MySQL dialects
-across all three. Fans out off the Foundation exit gate.
-
-**Status:** planning — 4 child stubs scaffolded; blocked on the Foundation gate
-(`java-conformance-wiring`), no code yet.
-
-**Pick up at:** once `java-conformance-wiring` is green, start `go-lib` and
-`rust-lib` in parallel. `go-cli` follows `go-lib`; do not start it early.
-
-→ `.hero/planning/initiatives/sprout-tier1/spec.md`
-
-**Files:** `src/main/java/dev/sprout/SeedExecutor.java:230,289-313,335-338`, `src/main/java/dev/sprout/SeedLoader.java:193-203`
-**Skip:** starting any Tier 1 port before the Foundation gate is green (no trustworthy oracle); pulling PG/MySQL forward (it waits on both engines).
-
----
-
 ## sprout-polyglot — "Sprout Polyglot — Multi-Language, Multi-Database Seeding"
 _initiative · planning · horizon: now_
 
@@ -99,6 +79,26 @@ begin once the Foundation design artifacts land; Tier 1 and Tier 3 wait for the
 _knowledge · active · horizon: now_
 
 _(no `## Kickoff` section — run `/design` or hand-edit /Users/bwheeler/projects/personal/repository/sprout/.hero/knowledge/java-behavior-catalog.md)_
+
+---
+
+## sprout-tier1 — "Sprout Tier 1 — native ports that deliver now"
+_initiative · done · horizon: now_
+
+The deliver-now tier — native Go and Rust engines that behave byte-identically
+to Java, a cross-language CLI over the Go engine, then Postgres/MySQL dialects
+across all three. Fans out off the Foundation exit gate.
+
+**Status:** planning — 4 child stubs scaffolded; blocked on the Foundation gate
+(`java-conformance-wiring`), no code yet.
+
+**Pick up at:** once `java-conformance-wiring` is green, start `go-lib` and
+`rust-lib` in parallel. `go-cli` follows `go-lib`; do not start it early.
+
+→ `.hero/planning/initiatives/sprout-tier1/spec.md`
+
+**Files:** `src/main/java/dev/sprout/SeedExecutor.java:230,289-313,335-338`, `src/main/java/dev/sprout/SeedLoader.java:193-203`
+**Skip:** starting any Tier 1 port before the Foundation gate is green (no trustworthy oracle); pulling PG/MySQL forward (it waits on both engines).
 
 ---
 

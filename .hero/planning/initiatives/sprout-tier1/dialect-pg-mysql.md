@@ -2,7 +2,7 @@
 title: "Postgres + MySQL dialects across Java, Go, Rust"
 slug: dialect-pg-mysql
 type: epic
-status: planning
+status: done
 size: x-large
 parent: sprout-tier1
 depends-on: [go-lib, rust-lib, java-conformance-wiring]
