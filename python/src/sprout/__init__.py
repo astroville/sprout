@@ -11,7 +11,7 @@ against the shared ``/conformance`` corpus.
 from __future__ import annotations
 
 from .api import Sprout, apply
-from .dialect import Dialect, SQLiteDialect
+from .dialect import Dialect, MySqlDialect, PostgresDialect, SQLiteDialect
 from .errors import SeedApplyError, SeedLoadError, SproutError
 from .results import ApplyResult, EntryResult, FileResult, Outcome
 
@@ -24,6 +24,8 @@ __all__ = [
     "Outcome",
     "Dialect",
     "SQLiteDialect",
+    "PostgresDialect",
+    "MySqlDialect",
     "SproutError",
     "SeedLoadError",
     "SeedApplyError",

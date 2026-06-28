@@ -1,14 +1,24 @@
 """The Python conformance runner — implements ``/conformance/RUNNER.md``.
 
-Per case: open a fresh in-memory ``sqlite3`` DB, exec ``schema.sql``, optionally
-preload rows (direct SQL, bypassing the engine), apply the seeds via the SQLite
-dialect, diff the four surfaces (outcomes / tables / sprout_checksum /
-sprout_history) against ``expected.yaml``, then re-apply asserting idempotency per
-the case's ``second_apply`` mode.
+Per case: get a clean target schema, optionally preload rows (direct SQL,
+bypassing the engine), apply the seeds via the engine with the case's dialect,
+diff the four surfaces (outcomes / tables / sprout_checksum / sprout_history)
+against ``expected.yaml``, then re-apply asserting idempotency per the case's
+``second_apply`` mode.
+
+The surface-diff and comparator logic is **dialect- and connection-agnostic**:
+every DB read goes through a PEP 249 cursor and every identifier through the
+injected dialect's ``quote``. ``run_case`` is the SQLite entry point (fresh
+in-memory DB per case); ``run_case_on`` is the shared core the live Postgres /
+MySQL harnesses drive against a real, externally-reset connection.
 
 The comparator follows RUNNER.md §4 exactly: decimals compared by numeric value
 (reusing the engine's §6 ``as_decimal`` normalization), nulls explicit, ``$auto`` /
 ``$present`` / ``$absent`` sentinels, ``applied_at`` / history ``id`` never asserted.
+psycopg and PyMySQL both return DECIMAL as ``Decimal`` and BIGINT identity as
+``int`` — exactly the scan types ``as_decimal`` (Decimal pass-through) and the
+``$auto`` distinctness check already accept, so the same comparator certifies all
+three backends.
 """
 
 from __future__ import annotations
@@ -16,11 +26,12 @@ from __future__ import annotations
 import sqlite3
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 import yaml
 
 import sprout
+from sprout.dialect import Dialect
 from sprout.values import as_decimal
 
 # /conformance relative to this file: python/tests/conformance/ -> repo root.
@@ -29,6 +40,14 @@ CASES_ROOT = CONFORMANCE / "cases"
 SCHEMA_SQL = CONFORMANCE / "schema.sql"
 
 _SENTINELS = {"$auto", "$present", "$absent"}
+
+
+class _Conn(Protocol):
+    """The PEP 249 connection surface the runner uses (caller-owned)."""
+
+    def cursor(self) -> Any: ...
+    def commit(self) -> None: ...
+    def rollback(self) -> None: ...
 
 
 def discover_cases() -> list[Path]:
@@ -40,44 +59,58 @@ def discover_cases() -> list[Path]:
 
 
 def run_case(case_dir: Path) -> None:
-    """Drive one conformance case through both applies. Raises AssertionError on fail."""
-    expected = yaml.safe_load((case_dir / "expected.yaml").read_text(encoding="utf-8"))
+    """Drive one conformance case against a fresh in-memory SQLite DB.
 
+    The SQLite entry point: builds the per-case fresh DB and delegates to the
+    shared ``run_case_on`` core. Raises AssertionError on failure.
+    """
     conn = _fresh_db()
     try:
-        _preload(conn, expected.get("preload"))
-
-        # 3.3 First apply.
-        first = _apply(case_dir, conn)
-
-        # 3.4 Diff the four surfaces.
-        _assert_outcomes(first, expected.get("outcomes") or [])
-        _assert_sprout_tables_exist(conn)
-        _assert_tables(conn, expected.get("tables") or {})
-        _assert_checksum(conn, expected.get("checksum") or [])
-        _assert_history(conn, expected.get("history") or [])
-
-        # Snapshot post-first-apply state for the idempotency assertion.
-        tables_after = _snapshot_tables(conn, expected.get("tables") or {})
-        checksum_after = _snapshot_meta(conn, "sprout_checksum")
-        history_after = _snapshot_meta(conn, "sprout_history")
-
-        # 3.5 Second apply (idempotency).
-        mode = expected.get("second_apply") or "checksum"
-        _second_apply(case_dir, conn, mode)
-
-        # 3.5 No state change.
-        assert _snapshot_tables(conn, expected.get("tables") or {}) == tables_after, (
-            f"target tables changed after second apply (mode={mode})"
-        )
-        assert _snapshot_meta(conn, "sprout_checksum") == checksum_after, (
-            "sprout_checksum changed after second apply"
-        )
-        assert _snapshot_meta(conn, "sprout_history") == history_after, (
-            "sprout_history changed after second apply (new history rows?)"
-        )
+        run_case_on(case_dir, conn, sprout.SQLiteDialect())
     finally:
         conn.close()
+
+
+def run_case_on(case_dir: Path, conn: _Conn, dialect: Dialect) -> None:
+    """Shared, dialect-/connection-agnostic case driver (RUNNER.md §3).
+
+    The caller owns the connection and is responsible for resetting the target
+    schema to a clean slate (fresh in-memory DB for SQLite; DROP + reload for the
+    live Postgres / MySQL harnesses) before calling this.
+    """
+    expected = yaml.safe_load((case_dir / "expected.yaml").read_text(encoding="utf-8"))
+
+    _preload(conn, dialect, expected.get("preload"))
+
+    # 3.3 First apply.
+    first = _apply(case_dir, conn, dialect)
+
+    # 3.4 Diff the four surfaces.
+    _assert_outcomes(first, expected.get("outcomes") or [])
+    _assert_sprout_tables_exist(conn)
+    _assert_tables(conn, dialect, expected.get("tables") or {})
+    _assert_checksum(conn, expected.get("checksum") or [])
+    _assert_history(conn, expected.get("history") or [])
+
+    # Snapshot post-first-apply state for the idempotency assertion.
+    tables_after = _snapshot_tables(conn, dialect, expected.get("tables") or {})
+    checksum_after = _snapshot_meta(conn, "sprout_checksum")
+    history_after = _snapshot_meta(conn, "sprout_history")
+
+    # 3.5 Second apply (idempotency).
+    mode = expected.get("second_apply") or "checksum"
+    _second_apply(case_dir, conn, dialect, mode)
+
+    # 3.5 No state change.
+    assert _snapshot_tables(conn, dialect, expected.get("tables") or {}) == tables_after, (
+        f"target tables changed after second apply (mode={mode})"
+    )
+    assert _snapshot_meta(conn, "sprout_checksum") == checksum_after, (
+        "sprout_checksum changed after second apply"
+    )
+    assert _snapshot_meta(conn, "sprout_history") == history_after, (
+        "sprout_history changed after second apply (new history rows?)"
+    )
 
 
 def _fresh_db() -> sqlite3.Connection:
@@ -89,16 +122,14 @@ def _fresh_db() -> sqlite3.Connection:
     return conn
 
 
-def _apply(case_dir: Path, conn: sqlite3.Connection) -> sprout.ApplyResult:
+def _apply(case_dir: Path, conn: _Conn, dialect: Dialect) -> sprout.ApplyResult:
     file_names, content = _read_seed_source(case_dir)
-    return sprout.Sprout(dialect=sprout.SQLiteDialect()).apply_content(
-        conn, file_names, content
-    )
+    return sprout.Sprout(dialect=dialect).apply_content(conn, file_names, content)
 
 
-def _second_apply(case_dir: Path, conn: sqlite3.Connection, mode: str) -> None:
+def _second_apply(case_dir: Path, conn: _Conn, dialect: Dialect, mode: str) -> None:
     file_names, content = _read_seed_source(case_dir)
-    engine = sprout.Sprout(dialect=sprout.SQLiteDialect())
+    engine = sprout.Sprout(dialect=dialect)
     if mode == "entries":
         # Entry-level idempotency: bypass the checksum file-skip (force path). Every
         # entry must converge to SKIPPED.
@@ -169,10 +200,12 @@ def _lowercase_str_map(m: dict[str, Any]) -> dict[str, str]:
 # ---- Surface 2: tables ----
 
 
-def _assert_tables(conn: sqlite3.Connection, expected_tables: dict[str, Any]) -> None:
+def _assert_tables(
+    conn: _Conn, dialect: Dialect, expected_tables: dict[str, Any]
+) -> None:
     for table, rows in expected_tables.items():
         expected_rows = list(rows or [])
-        db_rows = _read_table(conn, table)
+        db_rows = _read_table(conn, dialect, table)
         _match_rows(f"table={table}", expected_rows, db_rows)
 
 
@@ -231,7 +264,7 @@ def _sort_string(v: Any) -> str:
 # ---- Surface 3: checksum ----
 
 
-def _assert_checksum(conn: sqlite3.Connection, expected: list[dict[str, Any]]) -> None:
+def _assert_checksum(conn: _Conn, expected: list[dict[str, Any]]) -> None:
     rows = _query(conn, "SELECT file_name, checksum FROM sprout_checksum")
     by_name = {str(r["file_name"]): str(r["checksum"]) for r in rows}
     for e in expected:
@@ -264,7 +297,7 @@ def _is_lower_hex32(s: str) -> bool:
 # ---- Surface 4: history ----
 
 
-def _assert_history(conn: sqlite3.Connection, expected: list[dict[str, Any]]) -> None:
+def _assert_history(conn: _Conn, expected: list[dict[str, Any]]) -> None:
     db_rows = _query(
         conn, "SELECT file_name, table_name, record_key, action FROM sprout_history"
     )
@@ -324,9 +357,11 @@ def _auto_column_distinct(col: str, act_rows: list[dict[str, Any]]) -> bool:
 def _as_compare_decimal(v: Any) -> Decimal | None:
     """Numeric comparison normal form for the comparator.
 
-    Reuses the engine's §6 ``as_decimal`` for native numbers; additionally parses
-    numeric **strings** (the manifest writes decimals as quoted scale-preserving
-    strings like ``"1300.00"`` to defeat YAML coercion, RUNNER.md §4.2).
+    Reuses the engine's §6 ``as_decimal`` for native numbers (psycopg/PyMySQL both
+    return DECIMAL as ``Decimal``, which passes straight through); additionally
+    parses numeric **strings** (the manifest writes decimals as quoted
+    scale-preserving strings like ``"1300.00"`` to defeat YAML coercion, RUNNER.md
+    §4.2).
     """
     if _is_sentinel(v):
         return None
@@ -341,26 +376,27 @@ def _as_compare_decimal(v: Any) -> Decimal | None:
 # ---- preload (RUNNER.md §3.2) ----
 
 
-def _preload(conn: sqlite3.Connection, preload: Any) -> None:
+def _preload(conn: _Conn, dialect: Dialect, preload: Any) -> None:
     if not preload:
         return
-    dialect = sprout.SQLiteDialect()
     cur = conn.cursor()
     for table, rows in preload.items():
         for row in rows or []:
             cols = sorted(row.keys())
             col_sql = ", ".join(dialect.quote(c.lower()) for c in cols)
-            ph_sql = ", ".join("?" for _ in cols)
+            ph_sql = ", ".join(
+                dialect.placeholder(i + 1) for i in range(len(cols))
+            )
             args: list[Any] = []
             for c in cols:
                 v = row[c]
                 # A decimal preload value is a quoted scale-preserving string; bind
-                # it as a real number so SQLite's NUMERIC affinity stores a number,
-                # not text (RUNNER.md §3.2 — never decided by storage accident).
-                if isinstance(v, str) and _looks_numeric(v):
-                    args.append(float(Decimal(v)))
-                else:
-                    args.append(v)
+                # the string verbatim so the column parses it into an exact number,
+                # never a storage-accident float (RUNNER.md §3.2). A numeric string
+                # gets NUMERIC affinity on sqlite3 and parses into DECIMAL exactly on
+                # psycopg and PyMySQL — verified identical across all three. (sqlite3
+                # cannot bind a Decimal directly, so the string is the portable form.)
+                args.append(v)
             sql = (
                 f"INSERT INTO {dialect.quote(table.lower())} ({col_sql}) "
                 f"VALUES ({ph_sql})"
@@ -369,26 +405,16 @@ def _preload(conn: sqlite3.Connection, preload: Any) -> None:
     conn.commit()
 
 
-def _looks_numeric(s: str) -> bool:
-    s = s.strip()
-    if not s:
-        return False
-    if any(c not in "0123456789.-+eE" for c in s):
-        return False
-    return any(c.isdigit() for c in s)
-
-
 # ---- DB reads ----
 
 
-def _read_table(conn: sqlite3.Connection, table: str) -> list[dict[str, Any]]:
-    dialect = sprout.SQLiteDialect()
-    return _query(conn, f"SELECT * FROM {dialect.quote(table.lower())}", lower_cols=False)
+def _read_table(conn: _Conn, dialect: Dialect, table: str) -> list[dict[str, Any]]:
+    return _query(
+        conn, f"SELECT * FROM {dialect.quote(table.lower())}", lower_cols=False
+    )
 
 
-def _query(
-    conn: sqlite3.Connection, sql: str, lower_cols: bool = True
-) -> list[dict[str, Any]]:
+def _query(conn: _Conn, sql: str, lower_cols: bool = True) -> list[dict[str, Any]]:
     cur = conn.cursor()
     cur.execute(sql)
     cols = [d[0].lower() if lower_cols else d[0] for d in cur.description]
@@ -397,12 +423,13 @@ def _query(
     return out
 
 
-def _assert_sprout_tables_exist(conn: sqlite3.Connection) -> None:
+def _assert_sprout_tables_exist(conn: _Conn) -> None:
     for tbl in ("sprout_checksum", "sprout_history"):
         cur = conn.cursor()
         try:
             cur.execute(f"SELECT 1 FROM {tbl}")
-        except sqlite3.OperationalError as exc:  # pragma: no cover - clear failure
+            cur.fetchall()
+        except Exception as exc:  # noqa: BLE001 - any read failure => table absent
             raise AssertionError(
                 f"metadata table {tbl} does not exist after apply: {exc}"
             ) from exc
@@ -414,12 +441,12 @@ def _assert_sprout_tables_exist(conn: sqlite3.Connection) -> None:
 
 
 def _snapshot_tables(
-    conn: sqlite3.Connection, expected_tables: dict[str, Any]
+    conn: _Conn, dialect: Dialect, expected_tables: dict[str, Any]
 ) -> dict[str, list[str]]:
     snap: dict[str, list[str]] = {}
     for table in expected_tables:
         rows: list[str] = []
-        for r in _read_table(conn, table):
+        for r in _read_table(conn, dialect, table):
             parts = [
                 f"{k.lower()}={_snapshot_value(r[k])}" for k in sorted(r.keys())
             ]
@@ -428,7 +455,7 @@ def _snapshot_tables(
     return snap
 
 
-def _snapshot_meta(conn: sqlite3.Connection, table: str) -> list[str]:
+def _snapshot_meta(conn: _Conn, table: str) -> list[str]:
     cols = "checksum" if table == "sprout_checksum" else "table_name, record_key, action"
     rows: list[str] = []
     for r in _query(conn, f"SELECT file_name, {cols} FROM {table}"):

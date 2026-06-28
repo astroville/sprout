@@ -89,3 +89,96 @@ class SQLiteDialect:
 
     def metadata_ddl(self) -> list[str]:
         return [_SQLITE_CHECKSUM_DDL, _SQLITE_HISTORY_DDL]
+
+
+# Postgres metadata DDL (dialect-seam §7.1 + go/dialect_pg_mysql.go). The same two
+# logical tables as SQLite, Postgres-spelled: BIGINT GENERATED ALWAYS AS IDENTITY
+# for sprout_history.id (the standard-SQL counterpart of SQLite's INTEGER PRIMARY
+# KEY AUTOINCREMENT), TIMESTAMPTZ DEFAULT now() for applied_at, VARCHAR(1024) for
+# record_key.
+_POSTGRES_CHECKSUM_DDL = """CREATE TABLE IF NOT EXISTS sprout_checksum (
+    file_name VARCHAR(255) PRIMARY KEY,
+    checksum VARCHAR(32) NOT NULL,
+    applied_at TIMESTAMPTZ DEFAULT now()
+)"""
+
+_POSTGRES_HISTORY_DDL = """CREATE TABLE IF NOT EXISTS sprout_history (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    file_name VARCHAR(255) NOT NULL,
+    table_name VARCHAR(255) NOT NULL,
+    record_key VARCHAR(1024) NOT NULL,
+    action VARCHAR(32) NOT NULL,
+    applied_at TIMESTAMPTZ DEFAULT now()
+)"""
+
+# MySQL metadata DDL (dialect-seam §7.2 + go/dialect_pg_mysql.go). BIGINT
+# AUTO_INCREMENT for sprout_history.id, DATETIME DEFAULT CURRENT_TIMESTAMP for
+# applied_at (DATETIME avoids the bare-TIMESTAMP implicit ON UPDATE trap),
+# VARCHAR(1024) for record_key (opaque canonical-JSON text, NOT a JSON column).
+_MYSQL_CHECKSUM_DDL = """CREATE TABLE IF NOT EXISTS sprout_checksum (
+    file_name VARCHAR(255) PRIMARY KEY,
+    checksum VARCHAR(32) NOT NULL,
+    applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+)"""
+
+_MYSQL_HISTORY_DDL = """CREATE TABLE IF NOT EXISTS sprout_history (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    file_name VARCHAR(255) NOT NULL,
+    table_name VARCHAR(255) NOT NULL,
+    record_key VARCHAR(1024) NOT NULL,
+    action VARCHAR(32) NOT NULL,
+    applied_at DATETIME DEFAULT CURRENT_TIMESTAMP
+)"""
+
+
+class PostgresDialect:
+    """The PostgreSQL realization of the seam (dialect-seam §7.1).
+
+    Additive implementation of the same five-operation surface SQLiteDialect
+    satisfies — no interface change. Quoting is ANSI double-quote with ``""``
+    doubling, identical to SQLite. Binds render as ``%s`` and ``paramstyle()``
+    reports ``pyformat``: psycopg accepts ``%s`` positionally and binds a sequence
+    in declaration order (the engine never switches on the style — it walks its
+    params and calls ``placeholder(i)``).
+    """
+
+    def name(self) -> str:
+        return "postgres"
+
+    def quote(self, identifier: str) -> str:
+        return '"' + identifier.replace('"', '""') + '"'
+
+    def placeholder(self, index: int) -> str:
+        # psycopg uses the percent form; the index is implicit in arg order.
+        return "%s"
+
+    def paramstyle(self) -> str:
+        return "pyformat"
+
+    def metadata_ddl(self) -> list[str]:
+        return [_POSTGRES_CHECKSUM_DDL, _POSTGRES_HISTORY_DDL]
+
+
+class MySqlDialect:
+    """The MySQL realization of the seam (dialect-seam §7.2).
+
+    The only target dialect needing a non-``"`` quote character — backtick with
+    backtick-doubling — exactly the divergence ``quote(id)`` isolates. Binds render
+    as ``%s`` and ``paramstyle()`` reports ``format``: PyMySQL accepts ``%s``
+    positionally and binds a sequence in declaration order.
+    """
+
+    def name(self) -> str:
+        return "mysql"
+
+    def quote(self, identifier: str) -> str:
+        return "`" + identifier.replace("`", "``") + "`"
+
+    def placeholder(self, index: int) -> str:
+        return "%s"
+
+    def paramstyle(self) -> str:
+        return "format"
+
+    def metadata_ddl(self) -> list[str]:
+        return [_MYSQL_CHECKSUM_DDL, _MYSQL_HISTORY_DDL]

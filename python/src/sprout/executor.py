@@ -345,12 +345,16 @@ class Executor:
     def _exec(self, cur: Cursor, sql: str, args: list[Any]) -> None:
         """Execute ``sql`` binding ``args`` in the dialect's params container.
 
-        qmark/format/numeric paramstyles take a sequence; named/pyformat take a
-        mapping keyed ``p0``, ``p1``, ... matching the tokens ``placeholder``
-        renders. SQLite (qmark) takes the tuple directly.
+        The container is chosen from the dialect's PEP 249 paramstyle. The named
+        ``:pN`` style takes a **mapping** keyed ``p0``, ``p1``, ... matching the
+        tokens ``placeholder`` renders. Every positional style takes a **sequence**:
+        ``qmark`` (``?`` — SQLite), ``numeric`` (``$N``), and the positional
+        percent forms ``format`` / ``pyformat`` (``%s`` — PyMySQL / psycopg). The
+        engine renders ``%s`` positionally for Postgres and MySQL, so both bind a
+        tuple in declaration order.
         """
         style = self.dialect.paramstyle()
-        if style in ("named", "pyformat"):
+        if style == "named":
             params: Sequence[Any] | dict[str, Any] = {
                 f"p{i}": v for i, v in enumerate(args)
             }

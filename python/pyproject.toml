@@ -11,8 +11,13 @@ dependencies = ["PyYAML>=6,<7"]
 
 [project.optional-dependencies]
 validate = ["jsonschema>=4,<5"]
-test = ["pytest>=8,<9", "PyYAML>=6,<7"]
-dev = ["pytest>=8,<9", "mypy>=1,<2", "ruff", "jsonschema>=4,<5", "PyYAML>=6,<7"]
+# Live-database conformance drivers. The engine itself stays driver-agnostic
+# (only the conformance harness imports these); they are optional extras so a
+# pure-SQLite install pulls nothing extra.
+postgres = ["psycopg[binary]>=3,<4"]
+mysql = ["PyMySQL>=1,<2"]
+test = ["pytest>=8,<9", "PyYAML>=6,<7", "psycopg[binary]>=3,<4", "PyMySQL>=1,<2"]
+dev = ["pytest>=8,<9", "mypy>=1,<2", "ruff", "jsonschema>=4,<5", "PyYAML>=6,<7", "psycopg[binary]>=3,<4", "PyMySQL>=1,<2"]
 
 [build-system]
 requires = ["hatchling"]
