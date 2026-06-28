@@ -1,0 +1,36 @@
+plugins {
+    id 'groovy'
+}
+
+group = 'dev.sprout'
+version = '0.1.0-SNAPSHOT'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+repositories {
+    mavenLocal()
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'org.apache.groovy:groovy:4.0.21'
+    implementation 'org.apache.groovy:groovy-sql:4.0.21'
+
+    // The certified Java engine. Groovy "support" IS this artifact — the facade
+    // only delegates to its static methods. Correctness is inherited from the
+    // Java conformance run; nothing is re-certified here.
+    implementation 'dev.sprout:sprout:0.1.0-SNAPSHOT'
+
+    // Smoke test: in-memory SQLite proves the facade calls through to the engine.
+    testImplementation 'org.spockframework:spock-core:2.3-groovy-4.0'
+    testImplementation 'org.xerial:sqlite-jdbc:3.45.3.0'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}

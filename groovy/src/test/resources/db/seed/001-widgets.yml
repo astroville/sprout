@@ -1,0 +1,6 @@
+seed:
+  widget:
+    - key: code
+      data:
+        code: w1
+        name: Widget One

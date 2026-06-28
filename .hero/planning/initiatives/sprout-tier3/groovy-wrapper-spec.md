@@ -2,7 +2,7 @@
 title: "Groovy support — reuse the Java engine (docs + optional thin convenience layer)"
 slug: groovy-wrapper-spec
 type: feature
-status: planning
+status: done
 size: small
 parent: sprout-tier3
 depends-on: [java-conformance-wiring]
@@ -311,8 +311,13 @@ Groovy "support" for Sprout is really just *use the Java lib* — Groovy depends
 deliverable is a usage guide plus (optionally) one thin convenience class; there
 is no engine to build and no conformance to re-run.
 
-**Status:** planning — design complete; honest verdict is docs-first, facade
-optional. No code yet.
+**Status:** done — delivered under `/groovy` as a standalone Gradle module
+(`dev.sprout:sprout-groovy`). Shipped: the usage guide (`groovy/README.md`), the
+thin optional facade (`SproutGroovy` — `Sql`/`DataSource`/`Connection` overloads
+of `apply`/`forceApply`, one-line delegates, no seeding behavior), and a
+pass-through smoke test proving end-to-end delegation to the Java engine (real
+manifest-driven apply against in-memory SQLite, INSERTED outcome). `./gradlew
+test` green (2/2). Conformance inherited from the Java engine — not re-run.
 
 **Pick up at:** `/deliver groovy-wrapper-spec` — write the Groovy/Grails usage
 guide (dependency coordinate + `sql.connection`/`DataSource` interop +
