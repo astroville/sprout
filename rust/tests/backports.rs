@@ -1,6 +1,8 @@
 //! Targeted unit tests for the five corrected behaviors plus the FK-resolution
 //! and value-model paths, independent of the conformance corpus (spec Validation).
 
+#![cfg(feature = "sqlite")]
+
 use indexmap::IndexMap;
 use sprout::{checksum, Outcome, Sprout, SqliteDialect, Value};
 use std::sync::Arc;

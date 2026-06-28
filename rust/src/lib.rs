@@ -34,9 +34,10 @@
 
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
-#[cfg(not(feature = "sqlite"))]
-compile_error!("At least one database feature must be enabled (currently: `sqlite`).");
+#[cfg(not(any(feature = "sqlite", feature = "postgres", feature = "mysql")))]
+compile_error!("At least one database feature must be enabled (`sqlite`, `postgres`, or `mysql`).");
 
+pub mod db;
 mod dialect;
 mod error;
 mod executor;
@@ -48,7 +49,14 @@ use indexmap::IndexMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-pub use dialect::{Dialect, SqliteDialect};
+pub use db::{Backend, Conn, Row, TxOutcome};
+pub use dialect::Dialect;
+#[cfg(feature = "mysql")]
+pub use dialect::MySqlDialect;
+#[cfg(feature = "postgres")]
+pub use dialect::PostgresDialect;
+#[cfg(feature = "sqlite")]
+pub use dialect::SqliteDialect;
 pub use error::{Error, Result};
 pub use loader::{checksum, Action, Loader, SeedEntry, SeedFile};
 pub use value::Value;
@@ -122,25 +130,34 @@ pub struct ApplyReport {
 }
 
 /// The Sprout engine. Configure the base path, history flag, and dialect, then
-/// `apply` against the caller's `rusqlite` connection.
+/// `apply` against a [`Backend`] over the caller's connection.
+///
+/// The dialect defaults to [`SqliteDialect`] when the `sqlite` feature is on;
+/// otherwise it must be set explicitly with [`Sprout::with_dialect`] before any
+/// apply (set the [`PostgresDialect`] / [`MySqlDialect`] to match the backend).
 pub struct Sprout {
     base_path: PathBuf,
     record_history: bool,
-    dialect: Arc<dyn Dialect>,
+    dialect: Option<Arc<dyn Dialect>>,
 }
 
 impl Default for Sprout {
     fn default() -> Self {
+        #[cfg(feature = "sqlite")]
+        let dialect: Option<Arc<dyn Dialect>> = Some(Arc::new(SqliteDialect));
+        #[cfg(not(feature = "sqlite"))]
+        let dialect: Option<Arc<dyn Dialect>> = None;
         Self {
             base_path: PathBuf::from("db/seed"),
             record_history: true,
-            dialect: Arc::new(SqliteDialect),
+            dialect,
         }
     }
 }
 
 impl Sprout {
-    /// A new engine with defaults: base path `db/seed`, history on, SQLite dialect.
+    /// A new engine with defaults: base path `db/seed`, history on, and the SQLite
+    /// dialect when the `sqlite` feature is enabled.
     pub fn new() -> Self {
         Self::default()
     }
@@ -157,41 +174,74 @@ impl Sprout {
         self
     }
 
-    /// Override the dialect (default: [`SqliteDialect`]).
+    /// Set the dialect explicitly (default: [`SqliteDialect`] when `sqlite` is on).
     pub fn with_dialect(mut self, dialect: Arc<dyn Dialect>) -> Self {
-        self.dialect = dialect;
+        self.dialect = Some(dialect);
         self
     }
 
+    fn dialect(&self) -> Result<Arc<dyn Dialect>> {
+        self.dialect
+            .clone()
+            .ok_or_else(|| Error::Database("no dialect set; call with_dialect()".to_string()))
+    }
+
+    /// Apply a pre-loaded, already-ordered set of seed files against any
+    /// [`Backend`]: unchanged files are checksum-skipped, the rest run each in
+    /// their own transaction. This is the dialect/backend-generic entry point the
+    /// Postgres and MySQL harnesses use.
+    pub fn apply_files_on<B: Backend>(
+        &self,
+        backend: &mut B,
+        files: &[SeedFile],
+    ) -> Result<ApplyReport> {
+        let mut executor = executor::Executor::new(backend, self.dialect()?, self.record_history);
+        executor.apply(files)
+    }
+
+    /// Force-apply files against any [`Backend`], bypassing the checksum file-skip.
+    pub fn force_apply_files_on<B: Backend>(
+        &self,
+        backend: &mut B,
+        files: &[SeedFile],
+    ) -> Result<ApplyReport> {
+        let mut executor = executor::Executor::new(backend, self.dialect()?, self.record_history);
+        executor.force_apply(files)
+    }
+}
+
+/// SQLite convenience entry points over the caller's `rusqlite` connection. These
+/// preserve the original `rusqlite`-based API so the SQLite conformance gate and
+/// existing callers are unchanged; they wrap the connection in a
+/// [`db::sqlite::SqliteBackend`] and delegate to the generic apply path.
+#[cfg(feature = "sqlite")]
+impl Sprout {
     /// Load seed files from the configured base path and apply them on the
-    /// caller's connection: unchanged files are checksum-skipped, the rest run
-    /// each in their own transaction. The caller owns the connection lifecycle.
+    /// caller's connection. The caller owns the connection lifecycle.
     pub fn apply(&self, conn: &mut rusqlite::Connection) -> Result<ApplyReport> {
         let files = Loader::new(&self.base_path).load()?;
         self.apply_files(conn, &files)
     }
 
-    /// Apply a pre-loaded, already-ordered set of seed files. The conformance
-    /// harness uses this so it controls discovery.
+    /// Apply a pre-loaded, already-ordered set of seed files on a `rusqlite`
+    /// connection. The conformance harness uses this so it controls discovery.
     pub fn apply_files(
         &self,
         conn: &mut rusqlite::Connection,
         files: &[SeedFile],
     ) -> Result<ApplyReport> {
-        let mut executor =
-            executor::Executor::new(conn, Arc::clone(&self.dialect), self.record_history);
-        executor.apply(files)
+        let mut backend = db::sqlite::SqliteBackend::new(conn);
+        self.apply_files_on(&mut backend, files)
     }
 
-    /// Force-apply files, bypassing the checksum file-skip. Used to test
-    /// entry-level idempotency (`second_apply: entries`).
+    /// Force-apply files on a `rusqlite` connection, bypassing the checksum
+    /// file-skip. Used to test entry-level idempotency (`second_apply: entries`).
     pub fn force_apply_files(
         &self,
         conn: &mut rusqlite::Connection,
         files: &[SeedFile],
     ) -> Result<ApplyReport> {
-        let mut executor =
-            executor::Executor::new(conn, Arc::clone(&self.dialect), self.record_history);
-        executor.force_apply(files)
+        let mut backend = db::sqlite::SqliteBackend::new(conn);
+        self.force_apply_files_on(&mut backend, files)
     }
 }

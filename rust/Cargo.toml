@@ -12,11 +12,15 @@ categories = ["database"]
 
 [features]
 default = ["sqlite"]
-# At least one DB feature MUST be enabled (enforced by a compile_error guard in lib.rs).
+# Additive DB backends; at least one MUST be enabled (compile_error guard in lib.rs).
 sqlite = ["dep:rusqlite"]
+postgres = ["dep:postgres", "rust_decimal/db-postgres"]
+mysql = ["dep:mysql"]
 
 [dependencies]
 rusqlite = { version = "0.32", features = ["bundled"], optional = true }
+postgres = { version = "0.19", optional = true }
+mysql = { version = "25", optional = true, default-features = false, features = ["minimal"] }
 serde = { version = "1", features = ["derive"] }
 serde_norway = "0.9"
 serde_json = { version = "1", features = ["preserve_order"] }

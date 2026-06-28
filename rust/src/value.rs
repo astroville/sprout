@@ -41,6 +41,14 @@ impl Value {
         !matches!(self, Value::FkRef(_))
     }
 
+    /// Coerce a numeric scalar to an exact [`Decimal`] for binding to a NUMERIC /
+    /// DECIMAL column (drivers whose NUMERIC param type rejects a raw `i64`/`f64`).
+    /// Returns `None` for non-numeric arms.
+    #[allow(dead_code)] // used only behind the `postgres` feature
+    pub(crate) fn as_decimal_for_bind(&self) -> Option<Decimal> {
+        self.as_decimal()
+    }
+
     /// Coerce a numeric scalar to a [`Decimal`] for value comparison (§6). Returns
     /// `None` for non-numeric arms. Floats are routed through their shortest
     /// round-trippable string form to avoid binary-float drift, never compared as

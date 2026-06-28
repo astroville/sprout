@@ -8,6 +8,8 @@
 //! apply the seeds via the SQLite dialect, diff the four surfaces against
 //! `expected.yaml`, then re-apply asserting idempotency per the case's mode.
 
+#![cfg(feature = "sqlite")]
+
 use indexmap::IndexMap;
 use rust_decimal::Decimal;
 use serde_norway::Value as Yaml;

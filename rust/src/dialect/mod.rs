@@ -2,11 +2,22 @@
 //!
 //! The seam isolates the small set of SQL fragments that vary by database
 //! engine: metadata-table DDL, identifier quoting, and the bind placeholder
-//! token. Everything else in the engine is portable. Tier 1 ships the SQLite
-//! reference dialect; Postgres/MySQL are additive later behind the same trait.
+//! token. Everything else in the engine is portable. SQLite is the reference
+//! dialect; Postgres and MySQL are additive implementations of the same trait,
+//! each behind its Cargo feature.
 
+#[cfg(feature = "mysql")]
+mod mysql;
+#[cfg(feature = "postgres")]
+mod postgres;
+#[cfg(feature = "sqlite")]
 mod sqlite;
 
+#[cfg(feature = "mysql")]
+pub use mysql::MySqlDialect;
+#[cfg(feature = "postgres")]
+pub use postgres::PostgresDialect;
+#[cfg(feature = "sqlite")]
 pub use sqlite::SqliteDialect;
 
 /// A database-engine-specific set of SQL behaviors (`dialect-seam.md` §4).

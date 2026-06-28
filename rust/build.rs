@@ -26,6 +26,7 @@ fn main() {
         cases_root.display()
     );
 
+    // SQLite harness: one `#[test]` per case calling `run_case(name)`.
     let mut src = String::new();
     for case in &cases {
         let fn_name = sanitize(case);
@@ -33,8 +34,20 @@ fn main() {
             "#[test]\nfn case_{fn_name}() {{\n    run_case({case:?});\n}}\n\n"
         ));
     }
-
     std::fs::write(&out_path, src).expect("write cases.rs");
+
+    // Live PG/MySQL harnesses: one `#[test]` per case calling `run_one({name})`,
+    // so each case reports independently in `cargo test` (18 Postgres + 18 MySQL),
+    // mirroring the SQLite harness's per-case granularity.
+    let mut live = String::new();
+    for case in &cases {
+        let fn_name = sanitize(case);
+        live.push_str(&format!(
+            "#[test]\nfn case_{fn_name}() {{\n    run_one({case:?});\n}}\n\n"
+        ));
+    }
+    let live_path = Path::new(&out_dir).join("live_cases.rs");
+    std::fs::write(&live_path, live).expect("write live_cases.rs");
 }
 
 /// Turn a case dir name like `01-upsert-insert-update-skip` into a valid ident

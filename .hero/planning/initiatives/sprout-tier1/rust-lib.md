@@ -112,6 +112,45 @@ The `Cargo.toml` carries only the `sqlite` feature for now (with the
 "at-least-one-DB-feature" `compile_error!` guard in place); `postgres`/`mysql`
 feature flags are additive when the `sqlx` backend lands.
 
+**Update (`dialect-pg-mysql` Rust slice delivered — 2026-06-28).** The Rust slice
+of `dialect-pg-mysql` is delivered and certified against a real local **Postgres
+17.10** and **MySQL 8.0.46** (the `_rust` conformance databases). Backend decision:
+**a small synchronous `Backend`/`Conn` trait** (`src/db/`) over the mature sync
+`postgres` and `mysql` crates — **not** the design's `sqlx`/async direction.
+Rationale: the gating requirement was the same 18 cases green on real PG **and**
+MySQL while the already-certified `rusqlite` SQLite path stays byte-for-byte
+unchanged; the sync trait reaches that with no Tokio runtime, no
+`sqlx`-offline/macro friction, and no churn to the SQLite engine. The async
+`apply()` + blocking-wrapper surface (`apply_blocking*`, `BlockingInAsyncContext`,
+SAVEPOINT-on-caller-`Transaction`) remains deferred — it is `sqlx`-specific and
+not needed to certify multi-DB conformance synchronously. Landed:
+
+- `src/db/{mod,sqlite,postgres,mysql}.rs` — the sync `Backend`/`Conn`/`TxOutcome`
+  surface; the executor was lifted off `rusqlite` to run over it (the SQLite path
+  is now `SqliteBackend` wrapping the same `rusqlite::Connection`, behaviorally
+  identical). The previously-hardcoded `?` in `write_history`/`update_checksum`
+  now renders via `dialect.placeholder(i)` so Postgres binds `$N`.
+- `src/dialect/{postgres,mysql}.rs` — `PostgresDialect` (`$N`, ANSI `"` quote,
+  `BIGINT GENERATED ALWAYS AS IDENTITY` + `TIMESTAMPTZ` + `record_key VARCHAR(1024)`)
+  and `MySqlDialect` (`?`, backtick quote + doubling, `BIGINT AUTO_INCREMENT` +
+  `DATETIME`/`TIMESTAMP` + `record_key VARCHAR(1024)`, never `JSON`), additive impls
+  of the unchanged `Dialect` trait.
+- Cargo features `postgres` / `mysql` (additive; default `sqlite`); decimals bind
+  exactly (PG `NUMERIC` via `rust_decimal/db-postgres`; MySQL DECIMAL round-trips as
+  text bytes parsed back to `rust_decimal`), so case 13 holds on both. Reads are
+  **column-type-dispatched** so only true DECIMAL columns become `Decimal` (the hex
+  `checksum` and canonical-JSON `record_key` stay `Str`).
+- `tests/conformance_postgres.rs`, `tests/conformance_mysql.rs`,
+  `tests/common/live_common.rs` — live harnesses (one `#[test]` per case, generated
+  by `build.rs`) running all 18 cases over real PG + MySQL with per-case schema/db
+  isolation, reusing one four-surface comparator; clean SKIP when a server is
+  unreachable (`SPROUT_PG_DSN` / `SPROUT_MYSQL_DSN`).
+
+**Result:** `cargo test --all-features` green — 22 unit + 14 backport + 18 SQLite +
+**18 live Postgres** + **18 live MySQL** conformance + doc-test. `cargo fmt` +
+`cargo clippy --all-features --all-targets` clean. The default `cargo test`
+(SQLite only) is unchanged and remains the fast pre-merge loop.
+
 ## Changes
 
 - `rust/Cargo.toml` — crate manifest (`sprout`), `sqlite` default feature, deps

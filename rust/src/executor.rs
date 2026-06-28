@@ -1,34 +1,35 @@
 //! The executor: the three actions, five outcomes, FK resolution, change
 //! detection, partial-update, and the per-file transaction + rollback model.
 //!
-//! Backed by `rusqlite` for the Tier-1 SQLite conformance gate. The DB-touching
-//! surface is deliberately small (find / insert / update / delete / read-existing
-//! / metadata writes) so a future async (`sqlx`) backend can replace it behind
-//! the same engine logic and the same [`Dialect`] seam.
+//! The executor is written once against the narrow [`Backend`] / [`Conn`] surface
+//! (`crate::db`) and the [`Dialect`] seam, so the same apply semantics drive
+//! SQLite, Postgres, and MySQL. The backend moves bytes and owns the transaction
+//! boundary; the dialect spells the per-engine SQL (`$N` vs `?`, quote char,
+//! metadata DDL). Nothing here names a concrete driver type.
 
+use crate::db::{Backend, Conn, Row, TxOutcome};
 use crate::dialect::Dialect;
-use crate::error::{Error, Result};
+use crate::error::Error;
+use crate::error::Result;
 use crate::loader::{Action, SeedEntry, SeedFile};
 use crate::record_key::to_canonical_json;
 use crate::value::{values_equal, Value};
 use crate::{ApplyReport, EntryResult, FileResult, Outcome};
 use indexmap::IndexMap;
-use rusqlite::types::{ToSql, ToSqlOutput, Value as SqlValue, ValueRef};
-use rusqlite::{Connection, Transaction};
 use std::sync::Arc;
 
-/// Drives a set of ordered seed files against a `rusqlite` connection.
-pub struct Executor<'a> {
-    conn: &'a mut Connection,
+/// Drives a set of ordered seed files against a [`Backend`].
+pub struct Executor<'a, B: Backend> {
+    backend: &'a mut B,
     dialect: Arc<dyn Dialect>,
     record_history: bool,
 }
 
-impl<'a> Executor<'a> {
-    /// A new executor on the caller's connection.
-    pub fn new(conn: &'a mut Connection, dialect: Arc<dyn Dialect>, record_history: bool) -> Self {
+impl<'a, B: Backend> Executor<'a, B> {
+    /// A new executor on the caller's backend.
+    pub fn new(backend: &'a mut B, dialect: Arc<dyn Dialect>, record_history: bool) -> Self {
         Self {
-            conn,
+            backend,
             dialect,
             record_history,
         }
@@ -60,61 +61,78 @@ impl<'a> Executor<'a> {
     }
 
     fn ensure_metadata_tables(&mut self) -> Result<()> {
-        for ddl in self.dialect.metadata_ddl() {
-            self.conn.execute(&ddl, []).map_err(db_err)?;
-        }
-        Ok(())
+        let ddl = self.dialect.metadata_ddl();
+        self.backend.transaction(&mut |conn| {
+            for stmt in &ddl {
+                conn.execute(stmt, &[])?;
+            }
+            Ok((TxOutcome::Commit, ()))
+        })
     }
 
     fn is_already_applied(&mut self, file: &SeedFile) -> Result<bool> {
-        let stored: Option<String> = self
-            .conn
-            .query_row(
-                "SELECT checksum FROM sprout_checksum WHERE file_name = ?",
-                [&file.name],
-                |row| row.get(0),
-            )
-            .ok();
-        Ok(stored.as_deref() == Some(file.checksum.as_str()))
+        let dialect = self.dialect.as_ref();
+        let sql = format!(
+            "SELECT {} FROM sprout_checksum WHERE {} = {}",
+            dialect.quote("checksum"),
+            dialect.quote("file_name"),
+            dialect.placeholder(1)
+        );
+        let name = Value::Str(file.name.clone());
+        let want = file.checksum.clone();
+        self.backend.transaction(&mut |conn| {
+            let row = conn.query_opt(&sql, std::slice::from_ref(&name))?;
+            let stored = row.and_then(|r| match r.get("checksum") {
+                Some(Value::Str(s)) => Some(s.clone()),
+                _ => None,
+            });
+            Ok((TxOutcome::Commit, stored.as_deref() == Some(want.as_str())))
+        })
     }
 
     /// Execute one seed file as a single transaction (`format.md` §10).
     fn execute_file(&mut self, file: &SeedFile) -> Result<FileResult> {
-        let tx = self.conn.transaction().map_err(db_err)?;
-        let ctx = EntryCtx {
-            dialect: self.dialect.as_ref(),
-            record_history: self.record_history,
-        };
+        let dialect = Arc::clone(&self.dialect);
+        let record_history = self.record_history;
+        self.backend.transaction(&mut |conn| {
+            let ctx = EntryCtx {
+                dialect: dialect.as_ref(),
+                record_history,
+            };
+            let mut results = Vec::new();
+            for entry in &file.entries {
+                let result = ctx.execute_entry(conn, entry);
+                let outcome = result.outcome;
 
-        let mut results = Vec::new();
-        for entry in &file.entries {
-            let result = ctx.execute_entry(&tx, entry);
-            let outcome = result.outcome;
+                if outcome == Outcome::Failed {
+                    // First FAILED -> roll back the whole file, stop processing,
+                    // do NOT update the checksum (so the file re-runs).
+                    results.push(result);
+                    return Ok((
+                        TxOutcome::Rollback,
+                        FileResult {
+                            name: file.name.clone(),
+                            success: false,
+                            entries: results,
+                        },
+                    ));
+                }
 
-            if outcome == Outcome::Failed {
-                // First FAILED -> roll back the whole file, stop processing,
-                // do NOT update the checksum (so the file re-runs).
+                if ctx.record_history && outcome != Outcome::Skipped {
+                    ctx.write_history(conn, &file.name, &result)?;
+                }
                 results.push(result);
-                tx.rollback().map_err(db_err)?;
-                return Ok(FileResult {
+            }
+
+            ctx.update_checksum(conn, &file.name, &file.checksum)?;
+            Ok((
+                TxOutcome::Commit,
+                FileResult {
                     name: file.name.clone(),
-                    success: false,
+                    success: true,
                     entries: results,
-                });
-            }
-
-            if ctx.record_history && outcome != Outcome::Skipped {
-                ctx.write_history(&tx, &file.name, &result)?;
-            }
-            results.push(result);
-        }
-
-        ctx.update_checksum(&tx, &file.name, &file.checksum)?;
-        tx.commit().map_err(db_err)?;
-        Ok(FileResult {
-            name: file.name.clone(),
-            success: true,
-            entries: results,
+                },
+            ))
         })
     }
 }
@@ -127,11 +145,11 @@ struct EntryCtx<'d> {
 
 impl EntryCtx<'_> {
     /// Execute one entry; any error -> [`Outcome::Failed`] (not a propagated Err).
-    fn execute_entry(&self, tx: &Transaction<'_>, entry: &SeedEntry) -> EntryResult {
+    fn execute_entry(&self, conn: &mut dyn Conn, entry: &SeedEntry) -> EntryResult {
         let outcome = match entry.action {
-            Action::Upsert => self.execute_upsert(tx, entry),
-            Action::Create => self.execute_create(tx, entry),
-            Action::Delete => self.execute_delete(tx, entry),
+            Action::Upsert => self.execute_upsert(conn, entry),
+            Action::Create => self.execute_create(conn, entry),
+            Action::Delete => self.execute_delete(conn, entry),
         };
         match outcome {
             Ok((outcome, key)) => EntryResult {
@@ -149,12 +167,12 @@ impl EntryCtx<'_> {
 
     fn execute_upsert(
         &self,
-        tx: &Transaction<'_>,
+        conn: &mut dyn Conn,
         entry: &SeedEntry,
     ) -> Result<(Outcome, IndexMap<String, Value>)> {
         let identity = self.lookup_values(entry)?;
-        let resolved = self.resolve_references(tx, &entry.data)?;
-        let existing = self.find_record(tx, &entry.table, &identity)?;
+        let resolved = self.resolve_references(conn, &entry.data)?;
+        let existing = self.find_record(conn, &entry.table, &identity)?;
 
         match existing {
             Some(existing) => {
@@ -162,12 +180,12 @@ impl EntryCtx<'_> {
                 if changes.is_empty() {
                     Ok((Outcome::Skipped, identity))
                 } else {
-                    self.update_record(tx, &entry.table, &identity, &changes)?;
+                    self.update_record(conn, &entry.table, &identity, &changes)?;
                     Ok((Outcome::Updated, identity))
                 }
             }
             None => {
-                self.insert_record(tx, &entry.table, &resolved)?;
+                self.insert_record(conn, &entry.table, &resolved)?;
                 Ok((Outcome::Inserted, identity))
             }
         }
@@ -175,22 +193,22 @@ impl EntryCtx<'_> {
 
     fn execute_create(
         &self,
-        tx: &Transaction<'_>,
+        conn: &mut dyn Conn,
         entry: &SeedEntry,
     ) -> Result<(Outcome, IndexMap<String, Value>)> {
         let identity = self.lookup_values(entry)?;
         // CREATE checks existence BEFORE resolving FK directives (§5.2).
-        if self.find_record(tx, &entry.table, &identity)?.is_some() {
+        if self.find_record(conn, &entry.table, &identity)?.is_some() {
             return Ok((Outcome::Skipped, identity));
         }
-        let resolved = self.resolve_references(tx, &entry.data)?;
-        self.insert_record(tx, &entry.table, &resolved)?;
+        let resolved = self.resolve_references(conn, &entry.data)?;
+        self.insert_record(conn, &entry.table, &resolved)?;
         Ok((Outcome::Inserted, identity))
     }
 
     fn execute_delete(
         &self,
-        tx: &Transaction<'_>,
+        conn: &mut dyn Conn,
         entry: &SeedEntry,
     ) -> Result<(Outcome, IndexMap<String, Value>)> {
         let match_ = self.match_values(entry);
@@ -198,10 +216,10 @@ impl EntryCtx<'_> {
             // Empty/absent match -> SKIPPED; never delete-all (§5.2).
             return Ok((Outcome::Skipped, match_));
         }
-        if self.find_record(tx, &entry.table, &match_)?.is_none() {
+        if self.find_record(conn, &entry.table, &match_)?.is_none() {
             return Ok((Outcome::Skipped, match_));
         }
-        self.delete_record(tx, &entry.table, &match_)?;
+        self.delete_record(conn, &entry.table, &match_)?;
         Ok((Outcome::Deleted, match_))
     }
 
@@ -246,7 +264,7 @@ impl EntryCtx<'_> {
     /// `<field>_id` scalar; lowercase every resolved key (§7, §8). No recursion.
     fn resolve_references(
         &self,
-        tx: &Transaction<'_>,
+        conn: &mut dyn Conn,
         data: &IndexMap<String, Value>,
     ) -> Result<IndexMap<String, Value>> {
         let mut resolved = IndexMap::new();
@@ -266,7 +284,7 @@ impl EntryCtx<'_> {
                     for (ck, cv) in criteria {
                         lookup.insert(ck.to_ascii_lowercase(), cv.clone());
                     }
-                    let referenced = self.find_record(tx, field, &lookup)?.ok_or_else(|| {
+                    let referenced = self.find_record(conn, field, &lookup)?.ok_or_else(|| {
                         Error::Database(format!("referenced record not found: {field} {lookup:?}"))
                     })?;
                     let id = referenced.get("id").cloned().unwrap_or(Value::Null);
@@ -283,13 +301,13 @@ impl EntryCtx<'_> {
     // ---- SQL operations ----
 
     /// SELECT * by an AND-ed identity map; return the row as a case-folded
-    /// (lowercased column names) `Value` map, or `None`.
+    /// (lowercased column names) [`Row`], or `None`.
     fn find_record(
         &self,
-        tx: &Transaction<'_>,
+        conn: &mut dyn Conn,
         table: &str,
         where_: &IndexMap<String, Value>,
-    ) -> Result<Option<IndexMap<String, Value>>> {
+    ) -> Result<Option<Row>> {
         let mut idx = 0;
         let where_clause = where_
             .keys()
@@ -308,34 +326,13 @@ impl EntryCtx<'_> {
             self.dialect.quote(table),
             where_clause
         );
-
-        let mut stmt = tx.prepare(&sql).map_err(db_err)?;
-        let column_names: Vec<String> = stmt
-            .column_names()
-            .into_iter()
-            .map(|c| c.to_ascii_lowercase())
-            .collect();
-        let params = bind_params(where_.values());
-        let mut rows = stmt
-            .query(rusqlite::params_from_iter(params.iter()))
-            .map_err(db_err)?;
-
-        match rows.next().map_err(db_err)? {
-            None => Ok(None),
-            Some(row) => {
-                let mut map = IndexMap::new();
-                for (i, name) in column_names.iter().enumerate() {
-                    let v = sql_value_to_value(row.get_ref(i).map_err(db_err)?);
-                    map.insert(name.clone(), v);
-                }
-                Ok(Some(map))
-            }
-        }
+        let params: Vec<Value> = where_.values().cloned().collect();
+        conn.query_opt(&sql, &params)
     }
 
     fn insert_record(
         &self,
-        tx: &Transaction<'_>,
+        conn: &mut dyn Conn,
         table: &str,
         data: &IndexMap<String, Value>,
     ) -> Result<()> {
@@ -354,15 +351,14 @@ impl EntryCtx<'_> {
             cols,
             placeholders
         );
-        let params = bind_params(data.values());
-        tx.execute(&sql, rusqlite::params_from_iter(params.iter()))
-            .map_err(db_err)?;
+        let params: Vec<Value> = data.values().cloned().collect();
+        conn.execute(&sql, &params)?;
         Ok(())
     }
 
     fn update_record(
         &self,
-        tx: &Transaction<'_>,
+        conn: &mut dyn Conn,
         table: &str,
         where_: &IndexMap<String, Value>,
         changes: &IndexMap<String, Value>,
@@ -398,16 +394,15 @@ impl EntryCtx<'_> {
             set_clause,
             where_clause
         );
-        let mut params = bind_params(changes.values());
-        params.extend(bind_params(where_.values()));
-        tx.execute(&sql, rusqlite::params_from_iter(params.iter()))
-            .map_err(db_err)?;
+        let mut params: Vec<Value> = changes.values().cloned().collect();
+        params.extend(where_.values().cloned());
+        conn.execute(&sql, &params)?;
         Ok(())
     }
 
     fn delete_record(
         &self,
-        tx: &Transaction<'_>,
+        conn: &mut dyn Conn,
         table: &str,
         where_: &IndexMap<String, Value>,
     ) -> Result<()> {
@@ -429,9 +424,8 @@ impl EntryCtx<'_> {
             self.dialect.quote(table),
             where_clause
         );
-        let params = bind_params(where_.values());
-        tx.execute(&sql, rusqlite::params_from_iter(params.iter()))
-            .map_err(db_err)?;
+        let params: Vec<Value> = where_.values().cloned().collect();
+        conn.execute(&sql, &params)?;
         Ok(())
     }
 
@@ -439,50 +433,82 @@ impl EntryCtx<'_> {
 
     fn write_history(
         &self,
-        tx: &Transaction<'_>,
+        conn: &mut dyn Conn,
         file_name: &str,
         result: &EntryResult,
     ) -> Result<()> {
         let record_key = to_canonical_json(&result.key);
         let action = result.outcome.as_lowercase();
-        tx.execute(
-            "INSERT INTO sprout_history (file_name, table_name, record_key, action) VALUES (?, ?, ?, ?)",
-            rusqlite::params![file_name, result.table, record_key, action],
-        )
-        .map_err(db_err)?;
+        let d = self.dialect;
+        let sql = format!(
+            "INSERT INTO sprout_history ({}, {}, {}, {}) VALUES ({}, {}, {}, {})",
+            d.quote("file_name"),
+            d.quote("table_name"),
+            d.quote("record_key"),
+            d.quote("action"),
+            d.placeholder(1),
+            d.placeholder(2),
+            d.placeholder(3),
+            d.placeholder(4),
+        );
+        let params = [
+            Value::Str(file_name.to_string()),
+            Value::Str(result.table.clone()),
+            Value::Str(record_key),
+            Value::Str(action.to_string()),
+        ];
+        conn.execute(&sql, &params)?;
         Ok(())
     }
 
-    fn update_checksum(&self, tx: &Transaction<'_>, file_name: &str, checksum: &str) -> Result<()> {
-        let exists: bool = tx
-            .query_row(
-                "SELECT 1 FROM sprout_checksum WHERE file_name = ?",
-                [file_name],
-                |_| Ok(()),
-            )
-            .is_ok();
+    fn update_checksum(&self, conn: &mut dyn Conn, file_name: &str, checksum: &str) -> Result<()> {
+        let d = self.dialect;
+        let exists_sql = format!(
+            "SELECT {} FROM sprout_checksum WHERE {} = {}",
+            d.quote("file_name"),
+            d.quote("file_name"),
+            d.placeholder(1)
+        );
+        let exists = conn
+            .query_opt(&exists_sql, &[Value::Str(file_name.to_string())])?
+            .is_some();
         if exists {
-            tx.execute(
-                "UPDATE sprout_checksum SET checksum = ?, applied_at = CURRENT_TIMESTAMP WHERE file_name = ?",
-                rusqlite::params![checksum, file_name],
-            )
-            .map_err(db_err)?;
+            let sql = format!(
+                "UPDATE sprout_checksum SET {} = {} WHERE {} = {}",
+                d.quote("checksum"),
+                d.placeholder(1),
+                d.quote("file_name"),
+                d.placeholder(2)
+            );
+            conn.execute(
+                &sql,
+                &[
+                    Value::Str(checksum.to_string()),
+                    Value::Str(file_name.to_string()),
+                ],
+            )?;
         } else {
-            tx.execute(
-                "INSERT INTO sprout_checksum (file_name, checksum) VALUES (?, ?)",
-                rusqlite::params![file_name, checksum],
-            )
-            .map_err(db_err)?;
+            let sql = format!(
+                "INSERT INTO sprout_checksum ({}, {}) VALUES ({}, {})",
+                d.quote("file_name"),
+                d.quote("checksum"),
+                d.placeholder(1),
+                d.placeholder(2)
+            );
+            conn.execute(
+                &sql,
+                &[
+                    Value::Str(file_name.to_string()),
+                    Value::Str(checksum.to_string()),
+                ],
+            )?;
         }
         Ok(())
     }
 }
 
 /// Change detection: return only fields whose new value differs by value (§6).
-fn detect_changes(
-    existing: &IndexMap<String, Value>,
-    resolved: &IndexMap<String, Value>,
-) -> IndexMap<String, Value> {
+fn detect_changes(existing: &Row, resolved: &IndexMap<String, Value>) -> IndexMap<String, Value> {
     let mut changes = IndexMap::new();
     for (field, new_value) in resolved {
         // existing already has lowercased keys; resolved keys are lowercased too.
@@ -492,46 +518,4 @@ fn detect_changes(
         }
     }
     changes
-}
-
-/// A bindable wrapper so a [`Value`] can be passed to `rusqlite`.
-struct Bind<'v>(&'v Value);
-
-impl ToSql for Bind<'_> {
-    fn to_sql(&self) -> rusqlite::Result<ToSqlOutput<'_>> {
-        let out = match self.0 {
-            Value::Null => ToSqlOutput::Owned(SqlValue::Null),
-            Value::Bool(b) => ToSqlOutput::Owned(SqlValue::Integer(i64::from(*b))),
-            Value::Int(i) => ToSqlOutput::Owned(SqlValue::Integer(*i)),
-            Value::Float(f) => ToSqlOutput::Owned(SqlValue::Real(*f)),
-            Value::Decimal(d) => ToSqlOutput::Owned(SqlValue::Text(d.to_string())),
-            Value::Str(s) => ToSqlOutput::Owned(SqlValue::Text(s.clone())),
-            // Unreachable: FkRef is resolved away before binding (§8). Bind NULL
-            // defensively rather than panic across the API boundary.
-            Value::FkRef(_) => ToSqlOutput::Owned(SqlValue::Null),
-        };
-        Ok(out)
-    }
-}
-
-fn bind_params<'v, I>(values: I) -> Vec<Bind<'v>>
-where
-    I: IntoIterator<Item = &'v Value>,
-{
-    values.into_iter().map(Bind).collect()
-}
-
-/// Normalize a driver-returned column into the internal [`Value`] (§6 read boundary).
-fn sql_value_to_value(v: ValueRef<'_>) -> Value {
-    match v {
-        ValueRef::Null => Value::Null,
-        ValueRef::Integer(i) => Value::Int(i),
-        ValueRef::Real(f) => Value::Float(f),
-        ValueRef::Text(bytes) => Value::Str(String::from_utf8_lossy(bytes).into_owned()),
-        ValueRef::Blob(bytes) => Value::Str(String::from_utf8_lossy(bytes).into_owned()),
-    }
-}
-
-fn db_err(e: rusqlite::Error) -> Error {
-    Error::Database(e.to_string())
 }
