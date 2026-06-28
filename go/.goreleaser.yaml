@@ -1,0 +1,48 @@
+# goreleaser config for the sprout CLI.
+# Builds a pure-Go static binary (CGO_ENABLED=0) across the platform matrix.
+# Validate locally with: goreleaser build --snapshot --clean
+version: 2
+
+project_name: sprout
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: sprout
+    main: ./cmd/sprout
+    binary: sprout
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - -s -w
+      - -X main.version={{.Version}}
+      - -X main.commit={{.Commit}}
+      - -X main.date={{.Date}}
+
+archives:
+  - id: sprout
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: >-
+      {{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}
+
+checksum:
+  name_template: "checksums.txt"
+
+snapshot:
+  version_template: "{{ incpatch .Version }}-snapshot"
+
+changelog:
+  use: git
+  sort: asc

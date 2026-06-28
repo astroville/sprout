@@ -1,0 +1,11 @@
+seed:
+  category:
+    - key: code
+      data:
+        code: electronics
+        name: Electronics
+    - key: code
+      action: Upsert
+      data:
+        code: books
+        name: Books

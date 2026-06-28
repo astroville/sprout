@@ -1,6 +1,6 @@
 # Project Snapshot — sprout
 
-_Last refreshed: 2026-06-28T09:00:17Z · projected from 23 source nodes_
+_Last refreshed: 2026-06-28T09:13:41Z · projected from 23 source nodes_
 
 ## Surfaces
 
@@ -28,9 +28,9 @@ _Nothing recent._
 
 1. **(unassigned)** — `csharp-lib-spec` (—, planning)
 2. **(unassigned)** — `dialect-pg-mysql` (—, planning)
-3. **(unassigned)** — `go-cli` (—, planning)
-4. **(unassigned)** — `groovy-wrapper-spec` (—, planning)
-5. **(unassigned)** — `kotlin-wrapper-spec` (—, planning)
+3. **(unassigned)** — `groovy-wrapper-spec` (—, planning)
+4. **(unassigned)** — `kotlin-wrapper-spec` (—, planning)
+5. **(unassigned)** — `python-lib-spec` (—, planning)
 
 ## Open risks & blockers
 

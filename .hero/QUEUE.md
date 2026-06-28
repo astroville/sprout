@@ -6,7 +6,7 @@
 
 # Hero Ready Queue
 
-_Generated: 2026-06-28T09:02:19Z · 7 ready specs_
+_Generated: 2026-06-28T09:14:00Z · 7 ready specs_
 
 ## sprout-tier3 — "Sprout Tier 3 — cheap JVM wrappers over the Java engine"
 _initiative · planning · horizon: now_

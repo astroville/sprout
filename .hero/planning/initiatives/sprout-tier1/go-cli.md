@@ -2,13 +2,42 @@
 title: "Cross-language CLI over go-lib"
 slug: go-cli
 type: feature
-status: planning
+status: done
 size: medium
 parent: sprout-tier1
 depends-on: [go-lib]
 tags: [go, cli, binary, tooling]
 ---
 # Cross-language CLI over go-lib
+
+## Delivered
+
+Implemented under `/go/cmd/sprout` (`package main`, same module as `go-lib`):
+
+- `cmd/sprout/main.go` — subcommand dispatch (stdlib `flag`, hand-rolled, zero new
+  CLI dependency), SIGINT-cancellable context, `version`/`--version`, usage with
+  the exit-code contract, binary-only `import _ "modernc.org/sqlite"`.
+- `cmd/sprout/commands.go` — `apply`/`force-apply`/`plan` (over `sprout.Apply` +
+  `WithDir`/`WithDialect`/`WithForce`/`WithDryRun`/`WithHistory`), `status` (over
+  `sprout.Status`), `validate` flag wrapper, connection open/ping/close lifecycle,
+  schema-path auto-discovery.
+- `cmd/sprout/dsn.go` — single scheme→driver/dialect mapping table; sqlite/file
+  supported, postgres/mysql recognized and erroring clearly (deferred to
+  `dialect-pg-mysql`); SQLite DSN normalization to modernc's `file:` form.
+- `cmd/sprout/output.go` — table + JSON renderers for apply/status (one
+  serialization of `go-lib`'s `Results`/`StatusReport`), exit-code derivation.
+- `cmd/sprout/validate.go` — DB-free schema gate (`santhosh-tekuri/jsonschema/v6`,
+  pure Go), normalize-then-validate on `action`, no `database/sql` import on path.
+- `cmd/sprout/{cli,dsn}_test.go` + `cmd/sprout/testdata/` — apply/plan/status/
+  validate/exit-code/DSN tests against temp SQLite.
+- `.goreleaser.yaml` — CGO_ENABLED=0 matrix (linux/darwin/windows × amd64/arm64),
+  version ldflags, archives + checksums.
+- `go.mod`/`go.sum` — added `santhosh-tekuri/jsonschema/v6` (+ pure-Go transitives).
+  `go-lib`'s engine and the library's runtime dep surface are unchanged.
+
+**Notable resolution:** the headline dry-run risk is moot — `go-lib` shipped
+`WithDryRun`/`Plan`/`Status`, so `plan` and `status` are fully delivered through
+the engine, not stubbed or re-implemented in the CLI.
 
 ## Summary
 
@@ -69,16 +98,17 @@ language) can apply YAML seeds from the shell. Commands: `apply`, `force-apply`,
 connection (manual-ops), maps DSN scheme → driver + dialect, prints human tables
 or `--format json`, exits non-zero on FAILED.
 
-**Status:** planning — design complete; no CLI code yet. Hard-blocked on `go-lib`
-(nothing to wrap until the engine exists). Dry-run is a flagged coordination item
-back to `go-lib`.
+**Status:** done — all five commands delivered under `/go/cmd/sprout` as a thin
+wrapper over the completed `go-lib`. `go test ./...` is green (lib + conformance +
+CLI), the binary builds CGO-free and cross-compiles the full matrix as a static
+binary. **The dry-run coordination item resolved in `go-lib`'s favor:** the
+delivered `go-lib` already ships `WithDryRun()`, `Plan()`, and `Status()`, so
+`plan`/`apply --dry-run` is **fully delivered** (not stubbed) and `status` uses
+`go-lib`'s read accessor rather than re-spelling metadata SQL.
 
-**Pick up at:** `/deliver go-cli` — scaffold `cmd/sprout/` under `/go`, pick the
-flag library (recommend `urfave/cli/v2`), implement `validate` first (no DB, no
-go-lib apply path — pure schema gate), then `apply`/`force-apply` over
-`sprout.Apply`/`WithForce`, then `status` reading the metadata tables, then wire
-DSN→driver/dialect. Resolve the dry-run coordination item with `go-lib` before
-implementing `plan`.
+**Pick up at:** nothing — feature complete. Future work: wire Postgres/MySQL
+once `dialect-pg-mysql` ships (the DSN router already recognizes those schemes and
+errors clearly); install `goreleaser` in CI to exercise `.goreleaser.yaml`.
 
 → `.hero/planning/initiatives/sprout-tier1/go-cli.md`
 

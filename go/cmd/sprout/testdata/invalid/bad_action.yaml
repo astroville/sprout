@@ -1,0 +1,6 @@
+seed:
+  category:
+    - key: code
+      action: merge
+      data:
+        code: x
