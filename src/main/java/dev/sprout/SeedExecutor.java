@@ -303,9 +303,9 @@ public class SeedExecutor {
                     throw new IllegalStateException(
                             "Referenced record not found: " + lookupTable + " " + lookupCriteria);
                 }
-                resolved.put(field + "_id", referenced.get("id"));
+                resolved.put((field + "_id").toLowerCase(), referenced.get("id"));
             } else {
-                resolved.put(field, value);
+                resolved.put(field.toLowerCase(), value);
             }
         }
 
@@ -322,7 +322,7 @@ public class SeedExecutor {
             var newValue = entry.getValue();
             var oldValue = existing.get(field);
 
-            if (!Objects.equals(normalize(oldValue), normalize(newValue))) {
+            if (!valuesEqual(oldValue, newValue)) {
                 changes.put(field, newValue);
             }
         }
@@ -330,11 +330,19 @@ public class SeedExecutor {
     }
 
     /**
-     * Normalizes values for comparison (e.g. Integer vs Long).
+     * Value-based equality for change detection (see format spec §6).
+     * Numbers compare by value regardless of scale ({@code 1300} equals {@code 1300.00});
+     * null equals only null; a number never equals a string.
      */
-    private Object normalize(Object value) {
-        if (value instanceof Number n) return new java.math.BigDecimal(n.toString());
-        return value;
+    private boolean valuesEqual(Object oldValue, Object newValue) {
+        if (oldValue == null || newValue == null) {
+            return oldValue == newValue;
+        }
+        if (oldValue instanceof Number oldNum && newValue instanceof Number newNum) {
+            return new java.math.BigDecimal(oldNum.toString())
+                    .compareTo(new java.math.BigDecimal(newNum.toString())) == 0;
+        }
+        return Objects.equals(oldValue, newValue);
     }
 
     // ---- History tracking ----
@@ -344,9 +352,23 @@ public class SeedExecutor {
                 "INSERT INTO sprout_history (file_name, table_name, record_key, action) VALUES (?, ?, ?, ?)")) {
             stmt.setString(1, fileName);
             stmt.setString(2, result.table());
-            stmt.setString(3, result.key().toString());
+            stmt.setString(3, toCanonicalJson(result.key()));
             stmt.setString(4, result.outcome().name().toLowerCase());
             stmt.executeUpdate();
+        }
+    }
+
+    private static final com.fasterxml.jackson.databind.ObjectMapper JSON =
+            new com.fasterxml.jackson.databind.ObjectMapper();
+
+    /**
+     * Serializes a record key to canonical JSON in key-declaration order (see format spec §11).
+     */
+    private String toCanonicalJson(Map<String, Object> key) {
+        try {
+            return JSON.writeValueAsString(key);
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            throw new IllegalStateException("Failed to serialize record key: " + key, e);
         }
     }
 

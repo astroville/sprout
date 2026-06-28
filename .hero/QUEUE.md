@@ -6,7 +6,7 @@
 
 # Hero Ready Queue
 
-_Generated: 2026-06-28T07:14:55Z · 7 ready specs_
+_Generated: 2026-06-28T07:15:05Z · 7 ready specs_
 
 ## repo-restructure — "Repo restructure into /spec /conformance /java /go /rust"
 _feature · planning · horizon: now_

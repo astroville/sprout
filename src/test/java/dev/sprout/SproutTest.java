@@ -226,4 +226,87 @@ class SproutTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Circular dependency");
     }
+
+    // --- Regression tests for the corrected behaviors (format spec deviations from legacy Java) ---
+
+    @Test
+    void mixedCaseFieldDoesNotCauseSpuriousUpdate() throws Exception {
+        try (var stmt = conn.createStatement()) {
+            stmt.execute("""
+                    CREATE TABLE account (
+                        id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                        code VARCHAR(100) UNIQUE NOT NULL,
+                        userName VARCHAR(255)
+                    )""");
+        }
+        var yaml = """
+                seed:
+                  account:
+                    - key: code
+                      data:
+                        code: acct-1
+                        userName: alice
+                """.getBytes();
+        var loader = new SeedLoader();
+        var seedFile = loader.parse("acct", SeedLoader.checksum(yaml), yaml);
+
+        var executor = new SeedExecutor(conn);
+        executor.ensureSproutTables();
+
+        var first = executor.execute(seedFile);
+        assertThat(first.count(SeedExecutor.EntryResult.Outcome.INSERTED)).isEqualTo(1);
+
+        // Re-applying identical data must be a no-op, not a spurious UPDATE on the
+        // mixed-case column (legacy Java compared original-case keys against
+        // lowercased result columns and never matched).
+        var second = executor.execute(seedFile);
+        assertThat(second.count(SeedExecutor.EntryResult.Outcome.SKIPPED)).isEqualTo(1);
+        assertThat(second.count(SeedExecutor.EntryResult.Outcome.UPDATED)).isZero();
+    }
+
+    @Test
+    void decimalScaleDifferenceIsNotAChange() throws Exception {
+        var yaml = """
+                seed:
+                  product:
+                    - key: code
+                      data:
+                        code: widget
+                        name: Widget
+                        price: 19.9
+                """.getBytes();
+        var loader = new SeedLoader();
+        var seedFile = loader.parse("p", SeedLoader.checksum(yaml), yaml);
+
+        var executor = new SeedExecutor(conn);
+        executor.ensureSproutTables();
+
+        assertThat(executor.execute(seedFile).count(SeedExecutor.EntryResult.Outcome.INSERTED)).isEqualTo(1);
+
+        // Stored as 19.90 (DECIMAL(10,2)). Re-applying 19.9 must compare equal by
+        // value, not trigger an update on a scale difference.
+        var second = executor.execute(seedFile);
+        assertThat(second.count(SeedExecutor.EntryResult.Outcome.SKIPPED)).isEqualTo(1);
+        assertThat(second.count(SeedExecutor.EntryResult.Outcome.UPDATED)).isZero();
+    }
+
+    @Test
+    void recordKeyIsCanonicalJson() throws Exception {
+        Sprout.forceApply(conn);
+
+        try (var stmt = conn.createStatement()) {
+            var rs = stmt.executeQuery(
+                    "SELECT record_key FROM sprout_history WHERE table_name = 'category' ORDER BY id");
+            rs.next();
+            // Canonical JSON in key-declaration order, not Java Map.toString() ("{code=...}").
+            assertThat(rs.getString("record_key")).startsWith("{\"code\":\"");
+        }
+    }
+
+    @Test
+    void checksumIsLineEndingInsensitive() {
+        var lf = "seed:\n  category:\n    - key: code\n".getBytes();
+        var crlf = "seed:\r\n  category:\r\n    - key: code\r\n".getBytes();
+        assertThat(SeedLoader.checksum(crlf)).isEqualTo(SeedLoader.checksum(lf));
+    }
 }

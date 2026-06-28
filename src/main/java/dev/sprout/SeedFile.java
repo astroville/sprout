@@ -46,17 +46,23 @@ public record SeedFile(
          * For delete, uses the match block.
          */
         public Map<String, Object> lookupValues() {
-            if (action == Action.DELETE) {
-                return match != null ? match : Map.of();
-            }
-            var keys = keyFields();
+            // Identity column names are case-folded to lowercase (see format spec §7),
+            // matching the lowercased columns used for change detection.
             var lookup = new java.util.LinkedHashMap<String, Object>();
-            for (var k : keys) {
+            if (action == Action.DELETE) {
+                if (match != null) {
+                    for (var e : match.entrySet()) {
+                        lookup.put(e.getKey().toLowerCase(), e.getValue());
+                    }
+                }
+                return lookup;
+            }
+            for (var k : keyFields()) {
                 if (data == null || !data.containsKey(k)) {
                     throw new IllegalStateException(
                             "Key field '" + k + "' not found in data for table '" + table + "'");
                 }
-                lookup.put(k, data.get(k));
+                lookup.put(k.toLowerCase(), data.get(k));
             }
             return lookup;
         }

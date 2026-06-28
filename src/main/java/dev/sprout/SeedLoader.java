@@ -193,12 +193,32 @@ public class SeedLoader {
     public static String checksum(byte[] content) {
         try {
             var md = MessageDigest.getInstance("MD5");
-            var digest = md.digest(content);
+            var digest = md.digest(normalizeLineEndings(content));
             var sb = new StringBuilder(32);
             for (byte b : digest) sb.append(String.format("%02x", b));
             return sb.toString();
         } catch (Exception e) {
             throw new RuntimeException("MD5 not available", e);
         }
+    }
+
+    /**
+     * Normalizes line endings to LF (CRLF and lone CR become LF) so a seed file's
+     * checksum is stable across platforms (see format spec §12).
+     */
+    private static byte[] normalizeLineEndings(byte[] content) {
+        var out = new ByteArrayOutputStream(content.length);
+        for (int i = 0; i < content.length; i++) {
+            byte b = content[i];
+            if (b == '\r') {
+                out.write('\n');
+                if (i + 1 < content.length && content[i + 1] == '\n') {
+                    i++; // consume the LF of a CRLF pair
+                }
+            } else {
+                out.write(b);
+            }
+        }
+        return out.toByteArray();
     }
 }

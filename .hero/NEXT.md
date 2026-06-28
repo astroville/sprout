@@ -5,7 +5,7 @@ Project shape: see [SNAPSHOT.md](.hero/SNAPSHOT.md).
 <!-- hero:managed-end -->
 
 ---
-updated: 2026-06-28T07:14:55Z
+updated: 2026-06-28T07:15:05Z
 repo: bdwheeler/sprout
 branch: sprout-polyglot
 ---
@@ -17,6 +17,10 @@ Run `git log --oneline -10` for recent commits.
 ## Next
 
 No open features in this repo.
+
+## Roadmap shape
+
+13 specs have size drift — run /roadmap-review to triage
 
 ## Blocked on
 
