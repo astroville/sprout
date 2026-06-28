@@ -6,7 +6,7 @@
 
 # Hero Ready Queue
 
-_Generated: 2026-06-28T18:50:12Z · 7 ready specs_
+_Generated: 2026-06-28T18:50:55Z · 7 ready specs_
 
 ## sprout-tier3 — "Sprout Tier 3 — cheap JVM wrappers over the Java engine"
 _initiative · planning · horizon: now_
@@ -26,27 +26,6 @@ Keep each a thin facade — no re-implemented engine.
 
 **Files:** `src/main/java/dev/sprout/SeedExecutor.java:230,335-338`, `build.gradle.kts`
 **Skip:** rebuilding the engine in Groovy/Kotlin (these are wrappers); waiting on Tier 1 native ports (the wrappers ride the Java engine, not Go/Rust).
-
----
-
-## sprout-tier2 — "Sprout Tier 2 — design-only port specs for later delivery"
-_initiative · planning · horizon: now_
-
-The design-only tier — port *specs* (no code) for Python, TS/Node, Ruby, and
-C#/.NET, each executable by a later `/deliver` pass. Proves the harness ports to
-non-JVM, non-systems language families before spending implementation budget.
-
-**Status:** planning — 4 child stubs scaffolded (python/ts pre-existing, ruby/c#
-new); blocked on the three Foundation design artifacts, no specs authored yet.
-
-**Pick up at:** once `spec-format-doc`, `seed-json-schema`, and
-`conformance-suite` land, run `/design python-lib-spec` and `/design ts-lib-spec`
-first (they prove the template), then `ruby-lib-spec` and `csharp-lib-spec`.
-
-→ `.hero/planning/initiatives/sprout-tier2/spec.md`
-
-**Files:** `src/main/java/dev/sprout/SeedExecutor.java:335-338`, `src/main/java/dev/sprout/SeedLoader.java:193-203`
-**Skip:** writing any Tier 2 spec before the Foundation design artifacts land (nothing normative to reference); producing implementation code (this tier is design-only).
 
 ---
 
@@ -79,6 +58,27 @@ begin once the Foundation design artifacts land; Tier 1 and Tier 3 wait for the
 _knowledge · active · horizon: now_
 
 _(no `## Kickoff` section — run `/design` or hand-edit /Users/bwheeler/projects/personal/repository/sprout/.hero/knowledge/java-behavior-catalog.md)_
+
+---
+
+## sprout-tier2 — "Sprout Tier 2 — design-only port specs for later delivery"
+_initiative · done · horizon: now_
+
+The design-only tier — port *specs* (no code) for Python, TS/Node, Ruby, and
+C#/.NET, each executable by a later `/deliver` pass. Proves the harness ports to
+non-JVM, non-systems language families before spending implementation budget.
+
+**Status:** planning — 4 child stubs scaffolded (python/ts pre-existing, ruby/c#
+new); blocked on the three Foundation design artifacts, no specs authored yet.
+
+**Pick up at:** once `spec-format-doc`, `seed-json-schema`, and
+`conformance-suite` land, run `/design python-lib-spec` and `/design ts-lib-spec`
+first (they prove the template), then `ruby-lib-spec` and `csharp-lib-spec`.
+
+→ `.hero/planning/initiatives/sprout-tier2/spec.md`
+
+**Files:** `src/main/java/dev/sprout/SeedExecutor.java:335-338`, `src/main/java/dev/sprout/SeedLoader.java:193-203`
+**Skip:** writing any Tier 2 spec before the Foundation design artifacts land (nothing normative to reference); producing implementation code (this tier is design-only).
 
 ---
 

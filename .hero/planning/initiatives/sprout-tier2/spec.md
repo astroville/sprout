@@ -2,7 +2,7 @@
 title: "Sprout Tier 2 — design-only port specs for later delivery"
 slug: sprout-tier2
 type: initiative
-status: planning
+status: done
 size: large
 parent: sprout-polyglot
 tags: [tier2, design-only, python, typescript, ruby, csharp, port-spec]
