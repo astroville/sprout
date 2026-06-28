@@ -2,7 +2,7 @@
 title: "Kotlin ergonomics layer over the Java Sprout engine (JVM-only, thin)"
 slug: kotlin-wrapper-spec
 type: feature
-status: planning
+status: done
 size: small
 parent: sprout-tier3
 depends-on: [java-conformance-wiring]
@@ -424,8 +424,12 @@ extension functions, named/default args, nullable-aware results, optional config
 DSL and `suspend` offload. Not a port: Kotlin calls `Sprout.apply(conn)` directly;
 correctness is inherited from Java conformance.
 
-**Status:** planning — design complete; no code yet. The honest framing is that
-this is a ~150-line ergonomics + docs task, not an engine.
+**Status:** done — shipped Option A (a `sprout-kotlin` Kotlin/JVM module under
+`/kotlin`) with `api` dep on the certified Java engine. `./gradlew test` is green:
+4 pass-through/dispatch/suspend tests prove the Kotlin extensions delegate to the
+Java engine end-to-end against in-memory SQLite. Correctness inherited from Java
+conformance; no corpus re-run. The honest framing held — it was a ~150-line
+ergonomics + docs task, not an engine.
 
 **Pick up at:** `/deliver kotlin-wrapper-spec` — start docs-first: a Kotlin/JVM
 module (`sprout-kotlin`) with `api` dep on the certified Java artifact, one file of

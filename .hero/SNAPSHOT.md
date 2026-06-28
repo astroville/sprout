@@ -1,6 +1,6 @@
 # Project Snapshot — sprout
 
-_Last refreshed: 2026-06-28T19:18:48Z · projected from 23 source nodes_
+_Last refreshed: 2026-06-28T19:21:17Z · projected from 23 source nodes_
 
 ## Surfaces
 
@@ -26,9 +26,8 @@ _Nothing recent._
 
 ## Next up across surfaces
 
-1. **(unassigned)** — `kotlin-wrapper-spec` (—, planning)
-2. **(unassigned)** — `sprout-polyglot` (—, planning)
-3. **(unassigned)** — `sprout-tier3` (—, planning)
+1. **(unassigned)** — `sprout-polyglot` (—, planning)
+2. **(unassigned)** — `sprout-tier3` (—, planning)
 
 ## Open risks & blockers
 
