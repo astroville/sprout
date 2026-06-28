@@ -58,4 +58,36 @@ class DialectTest {
         assertThat(ddl).contains("BIGINT GENERATED ALWAYS AS IDENTITY");
         assertThat(ddl).contains("VARCHAR(1024)");
     }
+
+    @Test
+    void mysqlQuoteUsesBacktickWithDoublingEscape() {
+        var d = MySqlDialect.INSTANCE;
+        assertThat(d.quote("order")).isEqualTo("`order`");
+        assertThat(d.quote("category_id")).isEqualTo("`category_id`");
+        // Always-quote (no reserved-word list); embedded backtick doubled.
+        assertThat(d.quote("weird`name")).isEqualTo("`weird``name`");
+    }
+
+    @Test
+    void mysqlPlaceholderIsAnonymous() {
+        // JDBC normalizes MySQL binds to positional-anonymous '?'.
+        assertThat(MySqlDialect.INSTANCE.placeholder(1)).isEqualTo("?");
+        assertThat(MySqlDialect.INSTANCE.placeholder(9)).isEqualTo("?");
+    }
+
+    @Test
+    void mysqlName() {
+        assertThat(MySqlDialect.INSTANCE.name()).isEqualTo("mysql");
+    }
+
+    @Test
+    void mysqlDdlUsesAutoIncrementDatetimeAndVarcharRecordKey() {
+        var ddl = String.join("\n", MySqlDialect.INSTANCE.metadataDdl());
+        assertThat(ddl).contains("BIGINT AUTO_INCREMENT");
+        assertThat(ddl).contains("record_key VARCHAR(1024)");
+        // DATETIME (not bare TIMESTAMP) for history.applied_at avoids the implicit ON UPDATE.
+        assertThat(ddl).contains("applied_at DATETIME DEFAULT CURRENT_TIMESTAMP");
+        // record_key must NOT be a JSON column (byte-for-byte canonical-JSON text).
+        assertThat(ddl).doesNotContain("JSON");
+    }
 }

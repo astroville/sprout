@@ -36,6 +36,7 @@ dependencies {
     testImplementation("org.testcontainers:cockroachdb:1.21.0")
     testImplementation("org.testcontainers:junit-jupiter:1.21.0")
     testImplementation("org.postgresql:postgresql:42.7.5")
+    testImplementation("com.mysql:mysql-connector-j:9.3.0")
     testImplementation("com.h2database:h2:2.3.232")
 
     // Conformance harness target: in-memory SQLite (test-scope only, not a runtime dep).
