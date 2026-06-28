@@ -5,7 +5,7 @@ Project shape: see [SNAPSHOT.md](.hero/SNAPSHOT.md).
 <!-- hero:managed-end -->
 
 ---
-updated: 2026-06-28T18:31:40Z
+updated: 2026-06-28T18:32:05Z
 repo: bdwheeler/sprout
 branch: main
 ---

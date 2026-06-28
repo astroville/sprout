@@ -2,7 +2,7 @@
 title: "Python port — design-only spec"
 slug: python-lib-spec
 type: feature
-status: planning
+status: done
 size: medium
 parent: sprout-tier2
 depends-on: [spec-format-doc, seed-json-schema, conformance-suite]
@@ -862,16 +862,23 @@ Design-only spec for a future **Python port** of Sprout — a PyPI library expos
 `apply(connection)` over a caller-owned PEP 249 connection, implementing the
 corrected `format.md` semantics in Python types. Delivery is deferred (Tier 2).
 
-**Status:** planning — design complete and self-contained. No Python code; the
-spec *is* the deliverable. Depends on `spec-format-doc`, `seed-json-schema`,
-`conformance-suite` (all the normative inputs it transcribes).
+**Status:** done — delivered. The Python `sprout` package is implemented under
+`/python` (src layout, `pyproject.toml`, dist name `sprout-seed`, import package
+`sprout`). All 18 shared `/conformance` cases pass against in-memory `sqlite3`
+(both applies), plus 43 unit tests; the package's test suite is green (61 passed)
+and `mypy --strict` is clean. Depends on `spec-format-doc`, `seed-json-schema`,
+`conformance-suite` (the normative inputs it transcribes).
 
-**Pick up at:** if/when delivery is greenlit — promote this flat stub to a folder
-spec (`python-lib-spec/spec.md`), then `/deliver python-lib-spec`: build the
-`sprout` package per the layering + `apply()` sketch here, route paramstyle
-through the dialect seam (raising the additive `paramstyle()` member to
-`dialect-seam`'s owner first), realize §6 via `decimal.Decimal`, and stand up the
-`tests/conformance` runner against `/conformance`.
+**Delivered:** `/python/src/sprout/` (`api.py`, `loader.py`, `executor.py`,
+`values.py`, `records.py`, `dialect.py`, `schema.py`, `errors.py`, `results.py`,
+`__init__.py`, `py.typed`) + `/python/tests/conformance/` (runner over
+`/conformance`) + unit tests. Paramstyle routes through the dialect seam's
+`placeholder()` plus the additive `paramstyle()` member (qmark for SQLite; the
+member governs the sequence-vs-mapping params container). §6 value-equality is
+realized via `decimal.Decimal` with the `Decimal(str(float))` rule and bool
+excluded first. **Open cross-spec coordination item carried forward:** the
+additive `paramstyle()` seam member must be raised to `dialect-seam`'s owner so
+the Go/Rust ports stay consistent.
 
 → `.hero/planning/initiatives/sprout-tier2/python-lib-spec.md`
 
