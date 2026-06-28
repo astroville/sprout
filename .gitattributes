@@ -1,0 +1,16 @@
+# >>> hero next merge driver (managed) >>>
+.hero/NEXT.md merge=union
+.hero/next/*.md merge=union
+.hero/SNAPSHOT.md merge=union
+.hero/QUEUE.md merge=union
+.hero/peer-manifest.yaml merge=union
+# <<< hero next merge driver (managed) <<<
+
+# >>> sprout line-ending normalization >>>
+# Seed/fixture YAML is hashed after LF normalization (conformance checksums
+# depend on byte-stability). Force LF on commit + checkout across platforms.
+conformance/**/*.yaml text eol=lf
+conformance/**/*.yml  text eol=lf
+**/db/seed/**/*.yaml  text eol=lf
+**/db/seed/**/*.yml   text eol=lf
+# <<< sprout line-ending normalization <<<
