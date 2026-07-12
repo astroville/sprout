@@ -6,7 +6,7 @@
 
 # Hero Ready Queue
 
-_Generated: 2026-06-28T19:38:52Z · 7 ready specs_
+_Generated: 2026-07-12T16:57:12Z · 7 ready specs_
 
 ## java-behavior-catalog — Java Sprout Engine — Normative Behavior Catalog
 _knowledge · active · horizon: now_
@@ -18,108 +18,35 @@ _(no `## Kickoff` section — run `/design` or hand-edit /Users/bwheeler/project
 ## sprout-polyglot — "Sprout Polyglot — Multi-Language, Multi-Database Seeding"
 _initiative · done · horizon: now_
 
-A four-initiative program that turns the single Java Sprout seeder into a
-multi-language, multi-DB seeding standard: a Foundation keystone (spec +
-conformance + dialect seam + recertified Java), then native Go/Rust engines and
-PG/MySQL dialects (Tier 1), design-only port specs for Python/TS/Ruby/C#
-(Tier 2), and cheap Groovy/Kotlin JVM wrappers (Tier 3).
-
-**Status:** planning — program restructured into 4 sub-initiatives + 17 leaf
-specs; no design or code yet.
-
-**Pick up at:** start with `sprout-foundation`. Run `/design repo-restructure`
-first (no deps), then `/design java-behavior-audit` — the audit is the program
-critical path and must finish before `spec-format-doc` is written. Tier 2 can
-begin once the Foundation design artifacts land; Tier 1 and Tier 3 wait for the
-`java-conformance-wiring` exit gate.
-
-→ `.hero/planning/initiatives/sprout-polyglot/spec.md`
-
-**Files:** `.hero/planning/initiatives/sprout-foundation/spec.md`, `src/main/java/dev/sprout/SeedExecutor.java:230,289-313,335-338`, `src/main/java/dev/sprout/SeedLoader.java:140-203`
-**Skip:** authoring `spec-format-doc` before the audit lands (codifies guesses); pulling Postgres/MySQL into Foundation (it's a Tier 1 epic); treating Groovy/Kotlin as fresh ports (they wrap the Java engine).
+_(no `## Goal` run opener — hand-edit /Users/bwheeler/projects/personal/repository/sprout/.hero/planning/initiatives/sprout-polyglot/spec.md)_
 
 ---
 
 ## sprout-tier3 — "Sprout Tier 3 — cheap JVM wrappers over the Java engine"
 _initiative · done · horizon: now_
 
-The cheap-win tier — idiomatic Groovy and Kotlin facades over the existing
-certified Java engine. Not fresh ports: they reuse `dev.sprout` and inherit its
-conformance run, so the spec shape is small.
-
-**Status:** planning — 2 child stubs scaffolded (both new); blocked on the
-Foundation gate (`java-conformance-wiring`), no specs authored yet.
-
-**Pick up at:** once `java-conformance-wiring` is green, run
-`/design groovy-wrapper-spec` and `/design kotlin-wrapper-spec` in parallel.
-Keep each a thin facade — no re-implemented engine.
-
-→ `.hero/planning/initiatives/sprout-tier3/spec.md`
-
-**Files:** `src/main/java/dev/sprout/SeedExecutor.java:230,335-338`, `build.gradle.kts`
-**Skip:** rebuilding the engine in Groovy/Kotlin (these are wrappers); waiting on Tier 1 native ports (the wrappers ride the Java engine, not Go/Rust).
+_(no `## Goal` run opener — hand-edit /Users/bwheeler/projects/personal/repository/sprout/.hero/planning/initiatives/sprout-tier3/spec.md)_
 
 ---
 
 ## sprout-tier2 — "Sprout Tier 2 — design-only port specs for later delivery"
 _initiative · done · horizon: now_
 
-The design-only tier — port *specs* (no code) for Python, TS/Node, Ruby, and
-C#/.NET, each executable by a later `/deliver` pass. Proves the harness ports to
-non-JVM, non-systems language families before spending implementation budget.
-
-**Status:** planning — 4 child stubs scaffolded (python/ts pre-existing, ruby/c#
-new); blocked on the three Foundation design artifacts, no specs authored yet.
-
-**Pick up at:** once `spec-format-doc`, `seed-json-schema`, and
-`conformance-suite` land, run `/design python-lib-spec` and `/design ts-lib-spec`
-first (they prove the template), then `ruby-lib-spec` and `csharp-lib-spec`.
-
-→ `.hero/planning/initiatives/sprout-tier2/spec.md`
-
-**Files:** `src/main/java/dev/sprout/SeedExecutor.java:335-338`, `src/main/java/dev/sprout/SeedLoader.java:193-203`
-**Skip:** writing any Tier 2 spec before the Foundation design artifacts land (nothing normative to reference); producing implementation code (this tier is design-only).
+_(no `## Goal` run opener — hand-edit /Users/bwheeler/projects/personal/repository/sprout/.hero/planning/initiatives/sprout-tier2/spec.md)_
 
 ---
 
 ## sprout-tier1 — "Sprout Tier 1 — native ports that deliver now"
 _initiative · done · horizon: now_
 
-The deliver-now tier — native Go and Rust engines that behave byte-identically
-to Java, a cross-language CLI over the Go engine, then Postgres/MySQL dialects
-across all three. Fans out off the Foundation exit gate.
-
-**Status:** planning — 4 child stubs scaffolded; blocked on the Foundation gate
-(`java-conformance-wiring`), no code yet.
-
-**Pick up at:** once `java-conformance-wiring` is green, start `go-lib` and
-`rust-lib` in parallel. `go-cli` follows `go-lib`; do not start it early.
-
-→ `.hero/planning/initiatives/sprout-tier1/spec.md`
-
-**Files:** `src/main/java/dev/sprout/SeedExecutor.java:230,289-313,335-338`, `src/main/java/dev/sprout/SeedLoader.java:193-203`
-**Skip:** starting any Tier 1 port before the Foundation gate is green (no trustworthy oracle); pulling PG/MySQL forward (it waits on both engines).
+_(no `## Goal` run opener — hand-edit /Users/bwheeler/projects/personal/repository/sprout/.hero/planning/initiatives/sprout-tier1/spec.md)_
 
 ---
 
 ## sprout-foundation — "Sprout Foundation — the format-as-product keystone"
 _initiative · done · horizon: now_
 
-The keystone tier — turns Sprout's Java behavior into a product: monorepo,
-behavior audit, normative spec, JSON-Schema, conformance corpus, dialect seam,
-and the Java engine recertified on the seam. Everything else in the program
-waits on this.
-
-**Status:** planning — 7 child stubs scaffolded; no design or code yet.
-
-**Pick up at:** run `/design repo-restructure` first (no deps), then
-`/design java-behavior-audit` — the audit is the critical path and must finish
-before `spec-format-doc` is written.
-
-→ `.hero/planning/initiatives/sprout-foundation/spec.md`
-
-**Files:** `src/main/java/dev/sprout/SeedExecutor.java:230,289-313,335-338`, `src/main/java/dev/sprout/SeedLoader.java:140-203`, `build.gradle.kts`
-**Skip:** authoring `spec-format-doc` before the audit lands (codifies guesses).
+_(no `## Goal` run opener — hand-edit /Users/bwheeler/projects/personal/repository/sprout/.hero/planning/initiatives/sprout-foundation/spec.md)_
 
 ---
 

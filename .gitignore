@@ -43,3 +43,12 @@ Thumbs.db
 # Per-machine satellite manifest (which subprojects are symlinked locally)
 .hero/satellites.local.json
 # <<< hero gitignore (managed) <<<
+
+# Hero transient/local runtime state (regenerable or machine-specific)
+.hero/cache/
+.hero/events.log
+.hero/sessions/
+.hero/install-state.json
+
+# Claude Code personal/local settings (machine-specific permission grants)
+.claude/settings.local.json

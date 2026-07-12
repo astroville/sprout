@@ -5,7 +5,7 @@ Project shape: see [SNAPSHOT.md](.hero/SNAPSHOT.md).
 <!-- hero:managed-end -->
 
 ---
-updated: 2026-06-28T19:38:52Z
+updated: 2026-07-12T16:57:12Z
 repo: bdwheeler/sprout
 branch: main
 ---
@@ -17,10 +17,6 @@ Run `git log --oneline -10` for recent commits.
 ## Next
 
 No open features in this repo.
-
-## Roadmap shape
-
-13 specs have size drift — run /roadmap-review to triage
 
 ## Blocked on
 
