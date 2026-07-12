@@ -45,8 +45,9 @@ Thumbs.db
 # <<< hero gitignore (managed) <<<
 
 # Hero transient/local runtime state (regenerable or machine-specific)
+# Note: .hero/events.log is intentionally NOT ignored — it travels as a shared
+# workspace event log (see .gitattributes merge=union).
 .hero/cache/
-.hero/events.log
 .hero/sessions/
 .hero/install-state.json
 

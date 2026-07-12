@@ -14,3 +14,7 @@ conformance/**/*.yml  text eol=lf
 **/db/seed/**/*.yaml  text eol=lf
 **/db/seed/**/*.yml   text eol=lf
 # <<< sprout line-ending normalization <<<
+
+# The Hero workspace event log is append-only and shared across machines;
+# union-merge so concurrent appends don't conflict.
+.hero/events.log merge=union
