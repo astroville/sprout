@@ -12,6 +12,7 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <PackageId>Sprout</PackageId>
     <RootNamespace>Sprout</RootNamespace>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <Deterministic>true</Deterministic>
   </PropertyGroup>
 

@@ -49,3 +49,7 @@ one normative spec and one conformance corpus for all languages.
 
 > **Note:** moving the Gradle root means an IDE re-import is required — open the
 > Gradle project rooted at `/java`.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

@@ -1,12 +1,12 @@
 # Project Snapshot — sprout
 
-_Last refreshed: 2026-06-28T19:38:52Z · projected from 24 source nodes_
+_Last refreshed: 2026-08-21T22:36:00Z · projected from 54 source nodes_
 
 ## Surfaces
 
 | Surface | Stage | Path(s) | Last touched | Driver spec |
 |---|---|---|---|---|
-| (unassigned) | — | — | — | 24 specs without surface |
+| (unassigned) | — | — | — | 21 specs without surface |
 
 _Run `hero snapshot assign` to bucket unassigned specs._
 
@@ -31,11 +31,11 @@ _None._
 ## Open risks & blockers
 
 - **Blocked specs (15):** `conformance-suite` (waits on spec-format-doc, java-behavior-audit); `csharp-lib-spec` (waits on spec-format-doc, seed-json-schema, conformance-suite); `dialect-seam` (waits on spec-format-doc); `go-cli` (waits on go-lib); `go-lib` (waits on java-conformance-wiring); `groovy-wrapper-spec` (waits on java-conformance-wiring); `java-behavior-audit` (waits on repo-restructure); `java-conformance-wiring` (waits on conformance-suite, dialect-seam, java-behavior-audit); `kotlin-wrapper-spec` (waits on java-conformance-wiring); `python-lib-spec` (waits on spec-format-doc, seed-json-schema, conformance-suite); `ruby-lib-spec` (waits on spec-format-doc, seed-json-schema, conformance-suite); `rust-lib` (waits on java-conformance-wiring); `seed-json-schema` (waits on spec-format-doc); `spec-format-doc` (waits on java-behavior-audit); `ts-lib-spec` (waits on spec-format-doc, seed-json-schema, conformance-suite).
-- **Unassigned specs (24) — no `surface:` declared.** Run `hero snapshot assign` to bucket them.
+- **Unassigned specs (21) — no `surface:` declared.** Run `hero snapshot assign` to bucket them.
 
 ## Snapshot health
 
 - Surfaces detected: 0 (inferred: 0 · overrides applied: 0)
-- Specs covered: 0/24 (0%)
-- Projection generation: 0ms · Source nodes: 24
+- Specs covered: 0/21 (0%)
+- Projection generation: 0ms · Source nodes: 54
 

@@ -6,47 +6,40 @@
 
 # Hero Ready Queue
 
-_Generated: 2026-07-12T18:07:28Z · 7 ready specs_
-
-## java-behavior-catalog — Java Sprout Engine — Normative Behavior Catalog
-_knowledge · active · horizon: now_
-
-_(no `## Kickoff` section — run `/design` or hand-edit /Users/bwheeler/projects/personal/repository/sprout/.hero/knowledge/java-behavior-catalog.md)_
-
----
-
-## sprout-polyglot — "Sprout Polyglot — Multi-Language, Multi-Database Seeding"
-_initiative · done · horizon: now_
-
-_(no `## Goal` run opener — hand-edit /Users/bwheeler/projects/personal/repository/sprout/.hero/planning/initiatives/sprout-polyglot/spec.md)_
-
----
+_Generated: 2026-08-21T22:47:12Z · 6 ready specs_
 
 ## sprout-tier3 — "Sprout Tier 3 — cheap JVM wrappers over the Java engine"
 _initiative · done · horizon: now_
 
-_(no `## Goal` run opener — hand-edit /Users/bwheeler/projects/personal/repository/sprout/.hero/planning/initiatives/sprout-tier3/spec.md)_
+_(no `## Goal` run opener — hand-edit /Users/bwheeler/projects/astroville/repository/sprout/.hero/planning/initiatives/sprout-tier3/spec.md)_
 
 ---
 
 ## sprout-tier2 — "Sprout Tier 2 — design-only port specs for later delivery"
 _initiative · done · horizon: now_
 
-_(no `## Goal` run opener — hand-edit /Users/bwheeler/projects/personal/repository/sprout/.hero/planning/initiatives/sprout-tier2/spec.md)_
+_(no `## Goal` run opener — hand-edit /Users/bwheeler/projects/astroville/repository/sprout/.hero/planning/initiatives/sprout-tier2/spec.md)_
 
 ---
 
 ## sprout-tier1 — "Sprout Tier 1 — native ports that deliver now"
 _initiative · done · horizon: now_
 
-_(no `## Goal` run opener — hand-edit /Users/bwheeler/projects/personal/repository/sprout/.hero/planning/initiatives/sprout-tier1/spec.md)_
+_(no `## Goal` run opener — hand-edit /Users/bwheeler/projects/astroville/repository/sprout/.hero/planning/initiatives/sprout-tier1/spec.md)_
+
+---
+
+## sprout-polyglot — "Sprout Polyglot — Multi-Language, Multi-Database Seeding"
+_initiative · done · horizon: now_
+
+_(no `## Goal` run opener — hand-edit /Users/bwheeler/projects/astroville/repository/sprout/.hero/planning/initiatives/sprout-polyglot/spec.md)_
 
 ---
 
 ## sprout-foundation — "Sprout Foundation — the format-as-product keystone"
 _initiative · done · horizon: now_
 
-_(no `## Goal` run opener — hand-edit /Users/bwheeler/projects/personal/repository/sprout/.hero/planning/initiatives/sprout-foundation/spec.md)_
+_(no `## Goal` run opener — hand-edit /Users/bwheeler/projects/astroville/repository/sprout/.hero/planning/initiatives/sprout-foundation/spec.md)_
 
 ---
 
