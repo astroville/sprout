@@ -5,6 +5,9 @@ the application, apply them in-process at startup, and Sprout inserts, updates,
 and deletes those records idempotently. Change a seed file and the next boot
 converges. Leave it alone and Sprout skips the file.
 
+Sprout is based on the long time grails seed-me plugin - https://github.com/wondrify/seed-me 
+And was created with the instruction to allow what seed-me does but for more than grails projects.
+
 One seed-file format. One shared conformance suite. A native engine per
 language, running against the connection your app already owns.
 
