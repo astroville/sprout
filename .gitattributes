@@ -1,10 +1,3 @@
-# >>> hero next merge driver (managed) >>>
-.hero/NEXT.md merge=union
-.hero/next/*.md merge=union
-.hero/SNAPSHOT.md merge=union
-.hero/QUEUE.md merge=union
-.hero/peer-manifest.yaml merge=union
-# <<< hero next merge driver (managed) <<<
 
 # >>> sprout line-ending normalization >>>
 # Seed/fixture YAML is hashed after LF normalization (conformance checksums
@@ -14,7 +7,3 @@ conformance/**/*.yml  text eol=lf
 **/db/seed/**/*.yaml  text eol=lf
 **/db/seed/**/*.yml   text eol=lf
 # <<< sprout line-ending normalization <<<
-
-# The Hero workspace event log is append-only and shared across machines;
-# union-merge so concurrent appends don't conflict.
-.hero/events.log merge=union
